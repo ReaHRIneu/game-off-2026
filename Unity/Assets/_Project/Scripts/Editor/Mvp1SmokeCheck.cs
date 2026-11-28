@@ -1516,7 +1516,7 @@ namespace GameOff.EditorTools
             GameSim s = r.S;
             float lead = Lead(light);
             ok = true;
-            r.Jump(1, 0);
+            ok &= AimTo(r, 1, 0);   // 밸런스 점검(11-29): 칸 좌표로 조준(D-145 새 규칙은 모든 방에 조준이 멈춤)
             ok &= s.Aim == P(1, 0);
             ok &= r.Until(() => s.TargetFloor == 0 && s.TargetX >= 277f - lead && s.TargetFacingRight, 90f);   // 계단 둘로 3F A 끝 방에 도착한 뒤
             ok &= r.Push(1, 0);                                   // 나르기: 조력자가 A 끝 방에서 오른쪽으로 걸을 때 Shift + →
@@ -1525,7 +1525,7 @@ namespace GameOff.EditorTools
             ok &= !s.IsDisplaced(0, 1);
             if (closeStairs)
             {
-                r.Jump(1, 0);
+                ok &= AimTo(r, 4, 0);
                 ok &= s.Aim == P(4, 0);
                 ok &= r.Until(() => s.TargetX >= 671f - lead, 20f);
                 r.Shift = true; s.ShiftHeld = true;               // B 계단(3F -> 2F) 닫기(설계도 상태)
@@ -1566,6 +1566,7 @@ namespace GameOff.EditorTools
             stop = "";
             if (terminal)
             {
+                ok &= AimTo(r, 1, 2);
                 ok &= r.Until(() => s.TargetFloor == 2 && s.TargetX >= 277f - lead && s.TargetFacingRight, 90f);
                 ok &= r.Push(1, 0);                                // 나르기 1: 골목 위에 놓아 창고로 건너보냄
                 ok &= r.Until(() => s.TargetX >= 483f, 10f);
@@ -1580,13 +1581,14 @@ namespace GameOff.EditorTools
                 if (stop == "" && !ok) stop = "carry2";
                 ok &= s.TargetFloor == 2 && s.TargetX < 320f;
             }
+            ok &= AimTo(r, 1, 2);
             ok &= r.Until(() => s.TargetFloor == 2 && s.TargetX >= 277f - lead && s.TargetX < 310f && s.TargetFacingRight, 90f);
             ok &= r.Push(0, -1);                                   // 올리기
             ok &= s.TargetFloor == 1;
             ok &= r.Until(() => s.TargetX >= 330f, 10f);
             RelLate(r, light);
             if (stop == "" && !ok) stop = "lift";
-            r.Jump(1, 0);
+            ok &= AimTo(r, 3, 1);
             ok &= s.Aim == P(3, 1);                                // 레이저 복도
             ok &= r.Until(() => s.TargetWaiting || (light && s.TargetFloor == 1 && s.TargetX >= 471f - lead), 30f);
             r.Shift = true; s.ShiftHeld = true;
@@ -1594,7 +1596,7 @@ namespace GameOff.EditorTools
             RelLate(r, light);
             if (stop == "" && !ok) stop = "laser";
             ok &= r.Until(() => s.RelayUsed, 10f);
-            r.Jump(1, 0);
+            ok &= AimTo(r, 4, 1);
             ok &= s.Aim == P(4, 1);                                // 계단실(카메라·계단)
             ok &= r.Until(() => s.TargetFloor == 1 && s.TargetX >= 585f - lead, 20f);   // 경계(640) 48px 앞(592)에서 돌아서기 전에
             ok &= s.AlertSeq == 0;
@@ -1602,7 +1604,7 @@ namespace GameOff.EditorTools
             ok &= r.Until(() => s.TargetFloor == 0, 10f);          // 구역을 지나 계단 2F -> 3F
             RelLate(r, light);
             if (stop == "" && !ok) stop = "camera/stairs";
-            r.Jump(-1, 0); r.Jump(-1, 0);                          // (4,1) -> (3,1) -> 옥상 출구 방
+            ok &= AimTo(r, 1, 0);                                // (4,1) -> (3,1) -> 옥상 출구 방
             ok &= s.Aim == P(1, 0);
             ok &= r.Until(() => s.TargetFloor == 0 && !s.TargetFacingRight && s.TargetX <= 503f + lead && s.TargetX >= 489f, 60f);
             ok &= r.Push(1, 0);                                    // 끌어오기: 출구 방을 빈 칸 (3F, 열 2)로

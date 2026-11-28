@@ -1172,6 +1172,7 @@ namespace GameOff.Game
                     if (env != null) env.DrawRoomLight(cv, v.Room, ox, oy);
                     if (engineLight)
                     {
+                        if (v.OnCount == 0) cv.Blit(v.Room.Dark, sx, sy);   // 불이 모두 꺼진 방의 어둠 그림은 엔진 조명에서도 그린다(빛이 아니라 어둠, T-039)
                         CollectLights(v, ox, oy, b);
                         continue;   // 레일은 조명을 입힌 뒤 그린다(빛·어둠 점이 레일을 덮지 않게)
                     }

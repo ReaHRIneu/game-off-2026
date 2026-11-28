@@ -135,7 +135,17 @@ namespace GameOff.Game
             Scan = ScanPhase.Scanning;
             scanTime = 0f;
             scanRoom = room;
+            if (DebugInstantScan)
+            {
+                // 밸런스 확인 전용: 숙련자가 미리 탐색을 시작했다고 보고, 탐색 시간만큼의 추적도를 먼저 매기고 결과를 바로 낸다
+                Tracking = Mathf.Min(s.trackingMax, Tracking + s.trackingRatePerSecond * Board.TrackingRateScale * s.scanSeconds);
+                StepScan(s.scanSeconds);
+                CheckTraceLimits();
+            }
         }
+
+        /// <summary>자동 확인 전용(밸런스 검사): 탐색을 기다리지 않고 바로 끝내되 탐색 시간의 추적도는 매긴다. 이전 경로 스크립트를 새 규칙에서 돌리기 위한 것.</summary>
+        public static bool DebugInstantScan;
 
         /// <summary>자동 확인 전용: 조준을 그 방으로 바로 옮긴다(Shift를 누르지 않은 때만).</summary>
         public void DebugSetAim(Vector2Int cell) { if (!shiftHeld) Aim = cell; }

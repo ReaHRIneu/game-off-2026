@@ -582,6 +582,67 @@ namespace GameOff.Game
 
         // ---------- 고정 층(매 프레임 다시 그리지 않는 배경) ----------
 
+        // ---------- D-151 엔진 조명 ----------
+
+        Material lightMat;
+        RenderTexture lightRt, lightTmpRt;
+        bool lightTried;
+        static readonly int IdLA = Shader.PropertyToID("_LA"), IdLB = Shader.PropertyToID("_LB"), IdRR = Shader.PropertyToID("_RR"),
+            IdLCount = Shader.PropertyToID("_LCount"), IdRCount = Shader.PropertyToID("_RCount"), IdScene = Shader.PropertyToID("_Scene"),
+            IdPrm = Shader.PropertyToID("_Prm"), IdDarkCol = Shader.PropertyToID("_DarkCol"), IdLightTex = Shader.PropertyToID("_LightTex");
+        public const int MaxLights = 64, MaxLightRooms = 48;
+
+        /// <summary>엔진 조명 셰이더(GameOff/Light)를 쓸 수 있는가. 없으면 그리는 쪽이 이전 방식(빛 그림)으로 돌아간다.</summary>
+        public bool LightingSupported
+        {
+            get
+            {
+                if (!lightTried)
+                {
+                    lightTried = true;
+                    var sh = Shader.Find("GameOff/Light");
+                    if (sh != null && sh.isSupported) lightMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                }
+                return lightMat != null;
+            }
+        }
+
+        /// <summary>자동 확인용: 마지막으로 적용한 빛·방 수.</summary>
+        public int LastLightCount { get; private set; }
+        public int LastLightRooms { get; private set; }
+
+        /// <summary>
+        /// D-151: 지금까지 그린 그림(방 층)에 엔진 조명을 입힌다. la·lb = 빛(RT px), rooms = 빛을 입힐 방 사각형(RT px),
+        /// scene = 장면 뷰(RT px), prm = (어둠 밀도, 빛 점 밀도, 원뿔 꼭짓점 반폭, 세기 배율), dark = 어둠 점 색.
+        /// 반 해상도 빛 필드를 만들고 rt를 복사본에서 다시 쓴다. 이후 그리는 장치·인물·UI에는 빛이 들지 않는다.
+        /// </summary>
+        public void ApplyLighting(Vector4[] la, Vector4[] lb, int lightCount, Vector4[] rooms, int roomCount, Vector4 scene, Vector4 prm, Color32 dark)
+        {
+            if (!LightingSupported) return;
+            Flush();
+            if (lightRt == null)
+            {
+                lightRt = new RenderTexture(RW / 2, RH / 2, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                lightRt.Create();
+                lightTmpRt = new RenderTexture(RW, RH, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                lightTmpRt.Create();
+            }
+            lightMat.SetVector("_Res", new Vector4(RW, RH, 1f / RW, 1f / RH));
+            lightMat.SetVectorArray(IdLA, la);
+            lightMat.SetVectorArray(IdLB, lb);
+            lightMat.SetVectorArray(IdRR, rooms);
+            lightMat.SetFloat(IdLCount, Mathf.Min(lightCount, MaxLights));
+            lightMat.SetFloat(IdRCount, Mathf.Min(roomCount, MaxLightRooms));
+            lightMat.SetVector(IdScene, scene);
+            lightMat.SetVector(IdPrm, prm);
+            lightMat.SetColor(IdDarkCol, Lin(dark));
+            Graphics.Blit(rt, lightRt, lightMat, 0);
+            Graphics.Blit(rt, lightTmpRt);
+            lightMat.SetTexture(IdLightTex, lightRt);
+            Graphics.Blit(lightTmpRt, rt, lightMat, 1);
+            LastLightCount = lightCount; LastLightRooms = roomCount;
+        }
+
         /// <summary>지금 그림을 고정 층으로 저장한다(RenderTexture 복사). 이후 RestoreLayer로 한 번에 되돌린다.</summary>
         public void SaveLayer()
         {

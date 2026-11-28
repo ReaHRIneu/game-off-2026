@@ -7230,7 +7230,27 @@ namespace GameOff.EditorTools
             double tFlash = Now;
             while (Now - tFlash < 0.8) yield return null;   // 시간 기준(Editor 프레임 속도와 무관)
             Check("D-149 blocked: the outline flash ends after 0.6 s, the wait tag stays while waiting", !rd.ObstructFlashDrawn && rd.WaitTagText == Loc.T("marker.wait_door"));
-        }
+
+            // ===== D-151 엔진 조명(방 배치가 있는 1-1에서 — TestRequest는 배경 한 장이라 조명 대상이 아님) =====
+            SetActiveRequest(2);
+            view.DebugStartLevel(LoadLevel("Ch1Old_1.asset"));
+            yield return Frames(3);
+            bool hasBakedKey = false;
+            view.Canvas.TrackKeys = true; view.Canvas.DrawnKeys.Clear();
+            int lf0 = rd.EngineLightFrames;
+            double tl = Now; while (Now - tl < 0.3) yield return null;   // 시간 기준(화면이 실제로 다시 그려지도록)
+            foreach (string k in view.Canvas.DrawnKeys) if (k.Contains("/L3_light_") || k.Contains("/L3_dark")) hasBakedKey = true;
+            Check("D-151 engine lighting: shader supported, light data for 33 rooms, lights applied every frame, no baked light/dark pictures drawn (lights " + view.Canvas.LastLightCount + ", rooms " + view.Canvas.LastLightRooms + ", frames +" + (rd.EngineLightFrames - lf0) + ", supported " + view.Canvas.LightingSupported + ", data " + RoomLights.RoomCount + ", baked " + hasBakedKey + ")",
+                view.Canvas.LightingSupported && RoomLights.RoomCount == 33 && rd.EngineLightFrames > lf0 && view.Canvas.LastLightCount > 0 && view.Canvas.LastLightRooms > 0 && !hasBakedKey);
+            GameRenderer.EngineLighting = false;
+            view.Canvas.DrawnKeys.Clear();
+            int lf1 = rd.EngineLightFrames;
+            tl = Now; while (Now - tl < 0.3) yield return null;
+            hasBakedKey = false;
+            foreach (string k in view.Canvas.DrawnKeys) if (k.Contains("/L3_light_")) hasBakedKey = true;
+            Check("D-151 fallback: with engine lighting off the baked light pictures are drawn again and the light pass stops", hasBakedKey && rd.EngineLightFrames == lf1);
+            GameRenderer.EngineLighting = true;
+            view.Canvas.TrackKeys = false; view.Canvas.DrawnKeys.Clear();        }
 
         /// <summary>조준을 (col, floor) 방까지 MoveAim으로 옮긴다(탐색 규칙이면 모든 방에 멈추므로 한 칸씩 간다).</summary>
         static IEnumerator AimTo(int col, int floor)

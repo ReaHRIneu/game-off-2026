@@ -1144,6 +1144,10 @@ namespace GameOff.Game
                 }
             }
 
+            // D-151: 엔진 조명을 쓰면 빛 그림(L3_light·L3_dark) 대신 빛 데이터를 모아 방 층을 다 그린 뒤 한 번에 입힌다
+            bool engineLight = EngineLighting && cv.LightingSupported;
+            elCount = 0; elRooms = 0;
+
             // 섹터(방): 정체(원래 자리)마다 지금 칸 위치에 그린다. 화면에 보이는 것만
             for (int f = 0; f < b.Floors; f++)
             {
@@ -1166,11 +1170,31 @@ namespace GameOff.Game
                     for (int si = slot0; si < slot0 + slotN; si++)
                         if (env.DrawSecond(cv, si, ox, oy) > 0 && StepSecond == 0) StepSecond = ++envStep;
                     if (env != null) env.DrawRoomLight(cv, v.Room, ox, oy);
+                    if (engineLight)
+                    {
+                        CollectLights(v, ox, oy, b);
+                        continue;   // 레일은 조명을 입힌 뒤 그린다(빛·어둠 점이 레일을 덮지 않게)
+                    }
                     for (int i = 0; i < v.LightKeys.Length; i++)
                         if (v.LightOn[i]) cv.Blit(v.LightKeys[i], sx, sy);
                     if (v.OnCount == 0) cv.Blit(v.Room.Dark, sx, sy);
                     if (b.HasRail(f, c) && sim.TriggerShown(f, c)) DrawRail(b, sx, sy);   // D-145: 탐색 규칙 의뢰는 찾은 방만
                 }
+            }
+            if (engineLight)
+            {
+                const int Z = PixelCanvas.Z;
+                cv.ApplyLighting(elA, elB, elCount, elR, elRooms, new Vector4(VX * Z, VY * Z, (VX + VW) * Z, (VY + VH) * Z),
+                    new Vector4(LightDarkDensity, LightDotDensity, LightConeApexHalf, LightGain), Pa);
+                EngineLightFrames++;
+                for (int f = 0; f < b.Floors; f++)
+                    for (int c = 0; c < b.Cols; c++)
+                    {
+                        if (!b.HasRail(f, c) || !sim.TriggerShown(f, c) || lay.Sector(f, c)?.Room == null) continue;
+                        int sx = VX + RoomX(sim, f, c) - cx, sy = VY + RoomY(sim, f, c) - cy;
+                        if (sy >= VY + VH || sy + b.SectorH <= VY || sx >= VX + VW || sx + b.SectorW <= VX) continue;
+                        DrawRail(b, sx, sy);
+                    }
             }
 
             // W-016: 켜진 감시 카메라의 구역마다 감시 빛(빨간 줄무늬·스캔라인). 방 레이어(L3·어둠·레일) 위, L4 오브젝트 아래. 구역은 카메라 방과 함께 옮겨진다
@@ -1204,6 +1228,32 @@ namespace GameOff.Game
         }
 
         const string RailKey = "rooms128/common/rail";
+
+        // ---------- D-151 엔진 조명 ----------
+
+        /// <summary>엔진 조명을 쓰는가(끄면 이전 방식: 방 그림의 빛·어둠 레이어). 셰이더를 못 쓰는 환경에서도 이전 방식으로 돌아간다.</summary>
+        public static bool EngineLighting = true;
+        /// <summary>빛이 없는 곳 어둠 점 밀도, 가장 밝은 곳 빛 점 밀도, 원뿔 꼭짓점 반폭(RT px), 세기 배율 [제안]</summary>
+        public static float LightDarkDensity = 0.08f, LightDotDensity = 0.35f, LightConeApexHalf = 24f, LightGain = 1.3f;
+        /// <summary>자동 확인용: 엔진 조명을 입힌 프레임 수.</summary>
+        public int EngineLightFrames { get; private set; }
+        readonly Vector4[] elA = new Vector4[PixelCanvas.MaxLights], elB = new Vector4[PixelCanvas.MaxLights], elR = new Vector4[PixelCanvas.MaxLightRooms];
+        int elCount, elRooms;
+
+        /// <summary>방 하나의 켜진 빛과 방 사각형(RT px)을 모은다. ox·oy = 방 그림 왼쪽 위 RT px.</summary>
+        void CollectLights(SceneLayout.SectorView v, int ox, int oy, Board b)
+        {
+            const int Z = PixelCanvas.Z;
+            if (elRooms < elR.Length) elR[elRooms++] = new Vector4(ox, oy, ox + b.SectorW * Z, oy + b.SectorH * Z);
+            for (int i = 0; i < v.LightNames.Length && elCount < elA.Length; i++)
+            {
+                if (!v.LightOn[i] || !RoomLights.TryGet(v.Room.Name, v.LightNames[i], out var d)) continue;
+                Color lin = ((Color)d.Col).linear;
+                elA[elCount] = new Vector4(ox + d.X, oy + d.Y, d.A, d.B);
+                elB[elCount] = new Vector4(lin.r, lin.g, lin.b, d.Cone ? -d.Intensity : d.Intensity);
+                elCount++;
+            }
+        }
 
         /// <summary>
         /// 밀기 표시(레일) 최종 그림(W-015): 천장·바닥 슬래브 구역만 그린 640x384 그림을 섹터 위에 한 번 그린다.

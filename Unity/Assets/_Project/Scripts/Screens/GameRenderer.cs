@@ -263,6 +263,7 @@ namespace GameOff.Game
             public string Text;
             public int Cx, Bottom, W;          // 가운데 x, 표지 아래 y(스크린 논리 좌표), 폭
             public bool Gray;
+            public bool Red;                   // D-150: 함정 등 위험 표지(빨강)
             public int Rx, Ry, Rw, Rh;         // 같이 반짝일 장치 그림·섹터 사각형(Rw 0이면 없음)
             public float Start;
             public int X, Y;                   // 겹침을 풀고 난 왼쪽 위
@@ -453,7 +454,11 @@ namespace GameOff.Game
             // F5: 효과 없음 / 레일 방 안내(조준틀 위쪽 가운데, 0.6초). 방이 밀리면 안내가 필요 없어 끝낸다
             if (sim.Pushed) noEffStart = -999f;   // 방을 밀면 안내는 끝(떼어 제자리로 돌아와도 다시 띄우지 않음)
             bool noEff = noEffStart > -900f && frameNow - noEffStart < Fx.NoEffectSeconds && sim.Outcome == Outcome.Running && !sim.Pushed;
-            if (noEff) AddMarker(3000, noEffCancel ? (noEffTrap ? Loc.T("marker.trap") : Loc.T("marker.no_signal")) : noEffRail ? Loc.T("marker.rail_hint") : Loc.T("marker.no_effect"), cux + cuw / 2, cuy - 2, true, 0, 0, 0, 0);
+            if (noEff)
+            {
+                AddMarker(3000, noEffCancel ? (noEffTrap ? Loc.T("marker.trap") : Loc.T("marker.no_signal")) : noEffRail ? Loc.T("marker.rail_hint") : Loc.T("marker.no_effect"), cux + cuw / 2, cuy - 2, !(noEffCancel && noEffTrap), 0, 0, 0, 0);
+                if (noEffCancel && noEffTrap) mk[mkCount - 1].Red = true;   // D-150: 함정은 빨간 표지
+            }
 
             LayoutMarkers();
             for (int i = 0; i < mkCount; i++)
@@ -461,9 +466,9 @@ namespace GameOff.Game
                 Marker m = mk[i];
                 bool flash = FxTick(m.Start) < Fx.MarkerFlashTicks;
                 if (flash && m.Rw > 0) cv.Box(m.Rx - 1, m.Ry - 1, m.Rx + m.Rw, m.Ry + m.Rh, Wh);   // 장치 그림 테두리 1회 반짝
-                cv.Fill(m.X, m.Y, m.W, Fx.MarkerHeightPx, m.Gray ? B4 : BpBack);
-                cv.Box(m.X, m.Y, m.X + m.W - 1, m.Y + Fx.MarkerHeightPx - 1, flash ? Wh : (m.Gray ? B3 : Cy));
-                cv.Text(m.X + 1 + Fx.MarkerPadX, m.Y + 2, m.Text, m.Gray ? Cy : Wh);
+                cv.Fill(m.X, m.Y, m.W, Fx.MarkerHeightPx, m.Red ? RdDim : (m.Gray ? B4 : BpBack));
+                cv.Box(m.X, m.Y, m.X + m.W - 1, m.Y + Fx.MarkerHeightPx - 1, flash ? Wh : (m.Red ? Rd : (m.Gray ? B3 : Cy)));
+                cv.Text(m.X + 1 + Fx.MarkerPadX, m.Y + 2, m.Text, m.Red ? Wh : (m.Gray ? Cy : Wh));
                 if (m.Gray) NoEffectFrames++;
             }
             for (int i = 0; i < mkCount; i++) mkPrev[i] = mk[i];
@@ -839,8 +844,8 @@ namespace GameOff.Game
             }
             DrawScan(sim, b, cx, cy, cux, cuy);   // D-145: 탐색 중 훑는 선·진행 막대, 탐색한 방 표시
             if (sim.ShiftHeld && sim.Outcome == Outcome.Running && b.HasClocks && b.HasClock(aim.y, aim.x) && !sim.Pushed) DrawPhasePreview(sim, ax - cx + VX, ay - cy + VY, b);   // W-035: 설계도 미리보기 +1·+2·+3박
-            DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));
-            DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
+            DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!(D-150: 표지보다 먼저 그려 표지를 가리지 않음)
+            DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
             DrawChecks(sim, b, cx, cy, tx, ty);
             DrawFailRect(v, sim, b, cx, cy);
             if (b.HasClocks) DrawBeatBar(sim);   // W-035: 4칸 박자 표시
@@ -1226,18 +1231,42 @@ namespace GameOff.Game
                     if (!sim.Scanned(f, c)) continue;
                     int sx = VX + RoomX(sim, f, c) - cx, sy = VY + RoomY(sim, f, c) - cy;
                     if (sy >= VY + VH || sy + b.SectorH <= VY || sx >= VX + VW || sx + b.SectorW <= VX) continue;
-                    int mx = sx + 7, my = sy + 9;
-                    cv.Fill(mx - 1, my - 1, 5, 5, Pa);
-                    if (sim.ScanFound(f, c)) cv.Fill(mx, my, 3, 3, Gn);
-                    else if (sim.ScanTrap(f, c)) { cv.Fill(mx, my, 1, 1, Rd); cv.Fill(mx + 2, my, 1, 1, Rd); cv.Fill(mx + 1, my + 1, 1, 1, Rd); cv.Fill(mx, my + 2, 1, 1, Rd); cv.Fill(mx + 2, my + 2, 1, 1, Rd); }   // D-147: 함정 = 빨간 X
-                    else cv.Fill(mx, my + 1, 3, 1, B3);
+                    // D-150: 9x9 아이콘(찾음 = 민트 체크, 없음 = 회색 빈 원, 함정 = 빨간 경고 삼각형)
+                    DrawIcon(sim.ScanFound(f, c) ? IconFound : sim.ScanTrap(f, c) ? IconTrap : IconNone, sx + 5, sy + 6);
                     ScanMarksDrawn++;
                 }
-            if (sim.Scan != GameSim.ScanPhase.Scanning || sim.Outcome != Outcome.Running) return;
             int cw = cv.WidthOf("objects/sector_cursor"), ch = cv.HeightOf("objects/sector_cursor");
+            // D-150: 탐색이 끝난 순간 결과 반짝임 0.3초(찾음 = 민트 모서리, 없음 = 회색 잡음 점)
+            if (scanSim != sim) { scanSim = sim; scanDoneSeen = sim.ScanDoneSeq; scanDoneStart = -999f; }
+            if (sim.ScanDoneSeq < scanDoneSeen) scanDoneSeen = sim.ScanDoneSeq;
+            if (sim.ScanDoneSeq != scanDoneSeen) { scanDoneSeen = sim.ScanDoneSeq; scanDoneStart = frameNow; scanDoneFound = sim.Scan == GameSim.ScanPhase.Found; }
+            float dt = frameNow - scanDoneStart;
+            if (dt >= 0f && dt < 0.3f)
+            {
+                if (scanDoneFound) Corners(cux, cuy, cw, ch, 6, Gn);
+                else
+                {
+                    int seed = Mathf.FloorToInt(dt * 30f) * 7919;
+                    for (int i = 0; i < 40; i++)
+                    {
+                        int h = (seed + i * 2654435) & 0x7fffffff;
+                        cv.Fill(cux + 2 + (h % Mathf.Max(1, cw - 6)) / 2 * 2, cuy + 2 + (h / 977 % Mathf.Max(1, ch - 6)) / 2 * 2, 2, 2, B3);
+                    }
+                }
+            }
+            if (sim.Scan != GameSim.ScanPhase.Scanning || sim.Outcome != Outcome.Running) return;
             float p = sim.ScanProgress;
             int ly = cuy + 2 + Mathf.RoundToInt((ch - 5) * p);
-            cv.Fill(cux + 2, ly, cw - 4, 1, Cy);
+            // 훑는 선(2px 밝은 선 + 위로 디더 꼬리 4줄)
+            for (int k = 1; k <= 4; k++)
+            {
+                int ty2 = ly - k * 2;
+                if (ty2 <= cuy + 1) break;
+                for (int x = cux + 2 + (k % 2) * 2; x < cux + cw - 2; x += 4) cv.Fill(x, ty2, 2, 1, k <= 2 ? Cy : Bb);
+            }
+            cv.Fill(cux + 2, ly, cw - 4, 2, Cy);
+            // 모서리 괄호 깜빡임 + 진행 막대
+            if (Mathf.FloorToInt(frameNow * 8f) % 2 == 0) Corners(cux, cuy, cw, ch, 6, Cy);
             cv.Fill(cux + 2, cuy - 5, cw - 4, 3, K);
             cv.Fill(cux + 3, cuy - 4, Mathf.RoundToInt((cw - 6) * p), 1, Cy);
             ScanFxDrawn = true;
@@ -1734,6 +1763,72 @@ namespace GameOff.Game
             TraceMeterFill = fill;
         }
 
+        // ---------- D-150 아이콘·모서리 도우미 ----------
+
+        GameSim scanSim;
+        int scanDoneSeen;
+        float scanDoneStart = -999f;
+        bool scanDoneFound;
+
+        /// <summary>사각형(x, y, w, h)의 네 모서리에 길이 len, 굵기 1px의 괄호를 그린다.</summary>
+        void Corners(int x, int y, int w, int h, int len, Color32 c)
+        {
+            cv.Fill(x, y, len, 1, c); cv.Fill(x, y, 1, len, c);
+            cv.Fill(x + w - len, y, len, 1, c); cv.Fill(x + w - 1, y, 1, len, c);
+            cv.Fill(x, y + h - 1, len, 1, c); cv.Fill(x, y + h - len, 1, len, c);
+            cv.Fill(x + w - len, y + h - 1, len, 1, c); cv.Fill(x + w - 1, y + h - len, 1, len, c);
+        }
+
+        // 9x9 아이콘 글자판: '.' 투명, 'k' 외곽(K), 'g' 민트, 'w' 흰색, 'r' 빨강, 'y' 노랑, 'b' 회청(B3), 'd' 바탕(Pa)
+        static readonly string[] IconFound =
+        {
+            "kkkkkkkkk",
+            "kgggggggk",
+            "kggggggwk",
+            "kgggggwgk",
+            "kgwggwggk",
+            "kggwwgggk",
+            "kgggwgggk",
+            "kgggggggk",
+            "kkkkkkkkk",
+        };
+        static readonly string[] IconNone =
+        {
+            "..kkkkk..",
+            ".kbbbbbk.",
+            "kbdddddbk",
+            "kbdddddbk",
+            "kbdbbbdbk",
+            "kbdddddbk",
+            "kbdddddbk",
+            ".kbbbbbk.",
+            "..kkkkk..",
+        };
+        static readonly string[] IconTrap =
+        {
+            "....k....",
+            "...krk...",
+            "...krk...",
+            "..krwrk..",
+            "..krwrk..",
+            ".krrwrrk.",
+            ".krrrrrk.",
+            "krrrwrrrk",
+            "kkkkkkkkk",
+        };
+
+        void DrawIcon(string[] rows, int x, int y)
+        {
+            for (int r = 0; r < rows.Length; r++)
+                for (int c = 0; c < rows[r].Length; c++)
+                {
+                    char ch = rows[r][c];
+                    if (ch == '.') continue;
+                    Color32 col = ch == 'k' ? K : ch == 'g' ? Gn : ch == 'w' ? Wh : ch == 'r' ? Rd : ch == 'y' ? Yl : ch == 'b' ? B3 : Pa;
+                    cv.Fill(x + c, y + r, 1, 1, col);
+                }
+        }
+
         // ---------- D-149 시작·방해 피드백 ----------
 
         GameSim obSim;
@@ -1758,8 +1853,14 @@ namespace GameOff.Game
             float t = frameNow - obStart;
             if (t < 0f || t >= ObstructFlashSeconds || Mathf.FloorToInt(t / 0.1f) % 2 == 1) return;
             int x = VX + b.SectorLeft(obCell.x) - cx, y = VY + b.SectorTop(obCell.y) - cy;
+            // D-150: 두꺼운 모서리 괄호 + 처음 0.2초는 방 안 성긴 빨간 디더(경고 번쩍)
+            Corners(x, y, b.SectorW, b.SectorH, 14, Rd);
+            Corners(x + 2, y + 2, b.SectorW - 4, b.SectorH - 4, 10, Rd);
             cv.Box(x, y, x + b.SectorW - 1, y + b.SectorH - 1, Rd);
-            cv.Box(x + 1, y + 1, x + b.SectorW - 2, y + b.SectorH - 2, Rd);
+            if (t < 0.2f)
+                for (int yy = y + 4; yy < y + b.SectorH - 4; yy += 6)
+                    for (int xx = x + 4 + (yy / 6 % 2) * 3; xx < x + b.SectorW - 4; xx += 6) cv.Fill(xx, yy, 2, 2, Rd);
+            DrawIcon(IconTrap, x + b.SectorW / 2 - 4, y + 6);   // 원인 칸 위쪽 가운데 경고 아이콘
             ObstructFlashDrawn = true;
         }
 
@@ -1773,11 +1874,18 @@ namespace GameOff.Game
                 : sim.WaitCause == GameSim.Obstruct.Laser ? Loc.T("marker.wait_laser")
                 : sim.WaitCause == GameSim.Obstruct.Press ? Loc.T("marker.wait_press") : null;
             if (text == null) return;
-            int w = PixelCanvas.TextWidth(text) + 6, h = Fx.MarkerHeightPx;
+            int w = PixelCanvas.TextWidth(text) + 16, h = Fx.MarkerHeightPx;
             int x = Mathf.Clamp(cx - w / 2, VX + 1, VX + VW - w - 1), y = Mathf.Max(VY + 1, top - h - 2);
-            cv.Fill(x, y, w, h, K);
-            cv.Box(x, y, x + w - 1, y + h - 1, Rd);
-            cv.Text(x + 3, y + 2, text, Wh);
+            bool on = Mathf.FloorToInt(frameNow * 3f) % 2 == 0;   // D-150: 테두리 깜빡임(약 0.33초)
+            cv.Fill(x, y, w, h, RdDim);
+            cv.Box(x, y, x + w - 1, y + h - 1, on ? Rd : K);
+            // 왼쪽 「!」 (2px 폭)
+            cv.Fill(x + 4, y + 2, 2, h - 7, Wh);
+            cv.Fill(x + 4, y + h - 4, 2, 2, Wh);
+            cv.Text(x + 10, y + 2, text, Wh);
+            // 아래로 꼭지(말풍선처럼 조력자를 가리킴)
+            cv.Fill(Mathf.Clamp(cx - 1, x + 2, x + w - 4), y + h, 3, 1, Rd);
+            cv.Fill(Mathf.Clamp(cx, x + 3, x + w - 3), y + h + 1, 1, 1, Rd);
             WaitTagText = text;
         }
 
@@ -1790,24 +1898,45 @@ namespace GameOff.Game
             if (left > prevStartLeft + 0.01f) goStart = -999f;   // 다시 시작
             prevStartLeft = left;
             if (sim.Outcome != Outcome.Running) return;
-            int mx = VX + VW / 2, top = VY + 30;
+            int mx = VX + VW / 2, top = VY + 6;   // D-150: 장면 맨 위(방 가림 최소)
             if (left > 0f)
             {
                 string label = Loc.T("game.start_in"), num = Mathf.CeilToInt(left).ToString();
-                int w = Mathf.Max(PixelCanvas.TextWidth(label), PixelCanvas.TextWidth(num, 3)) + 16;
-                cv.Fill(mx - w / 2, top, w, 42, K);
-                cv.Box(mx - w / 2, top, mx - w / 2 + w - 1, top + 41, Cy);
+                int w = Mathf.Max(PixelCanvas.TextWidth(label), PixelCanvas.TextWidth(num, 3)) + 20;
+                int bx = mx - w / 2;
+                cv.Fill(bx, top, w, 42, K);
+                for (int yy = top + 1; yy < top + 41; yy += 2) cv.Fill(bx + 1, yy, w - 2, 1, Pa);   // D-150: CRT 줄무늬
+                cv.Box(bx, top, bx + w - 1, top + 41, Cy);
+                Corners(bx - 2, top - 2, w + 4, 46, 6, Wh);
                 cv.Text(mx - PixelCanvas.TextWidth(label) / 2, top + 5, label, Cy);
-                cv.Text(mx - PixelCanvas.TextWidth(num, 3) / 2, top + 17, num, Wh, 3);
+                // 숫자: 새 숫자가 뜬 처음 0.1초는 위로 2px 튀어 오른 뒤 자리에 앉는다 + 아래 그림자
+                float frac = left - Mathf.Floor(left);
+                int pop = frac > 0.9f || frac == 0f ? -2 : 0;
+                cv.Text(mx - PixelCanvas.TextWidth(num, 3) / 2 + 1, top + 18 + pop, num, Bb, 3);
+                cv.Text(mx - PixelCanvas.TextWidth(num, 3) / 2, top + 17 + pop, num, Wh, 3);
+                // 남은 시간 막대(줄어듦)
+                int bw = Mathf.RoundToInt((w - 8) * Mathf.Clamp01(left / Mathf.Max(0.01f, sim.StartDelay)));
+                cv.Fill(bx + 4, top + 37, bw, 2, Cy);
                 StartCountDrawn = true;
             }
             else if (frameNow - goStart < GoSeconds)
             {
                 string go = Loc.T("game.go");
-                int w = PixelCanvas.TextWidth(go, 3) + 16;
-                cv.Fill(mx - w / 2, top + 6, w, 32, K);
-                cv.Box(mx - w / 2, top + 6, mx - w / 2 + w - 1, top + 37, Gn);
-                cv.Text(mx - PixelCanvas.TextWidth(go, 3) / 2, top + 12, go, Gn, 3);
+                float gt = frameNow - goStart;
+                int sc = gt < 0.1f ? 4 : 3;   // D-150: 처음 0.1초 한 단계 크게(튀어나옴)
+                int w = PixelCanvas.TextWidth(go, sc) + 20, hgt = 8 * sc + 8;
+                int gy = top + 22 - hgt / 2;
+                cv.Fill(mx - w / 2, gy, w, hgt, K);
+                cv.Box(mx - w / 2, gy, mx - w / 2 + w - 1, gy + hgt - 1, Gn);
+                if (Mathf.FloorToInt(gt * 10f) % 2 == 0) Corners(mx - w / 2 - 2, gy - 2, w + 4, hgt + 4, 6, Wh);
+                cv.Text(mx - PixelCanvas.TextWidth(go, sc) / 2, gy + 4, go, Gn, sc);
+                // 양옆 화살표(>>)가 밖으로 퍼짐
+                int spread = Mathf.RoundToInt(gt * 40f);
+                for (int k = 0; k < 2; k++)
+                {
+                    int ax = mx + w / 2 + 4 + spread + k * 6, bx2 = mx - w / 2 - 8 - spread - k * 6, ay = gy + hgt / 2 - 3;
+                    for (int r2 = 0; r2 < 3; r2++) { cv.Fill(ax + r2, ay + r2, 2, 1, Gn); cv.Fill(ax + r2, ay + 6 - r2, 2, 1, Gn); cv.Fill(bx2 + 2 - r2, ay + r2, 2, 1, Gn); cv.Fill(bx2 + 2 - r2, ay + 6 - r2, 2, 1, Gn); }
+                }
                 GoDrawn = true;
             }
         }

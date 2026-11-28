@@ -75,7 +75,7 @@ namespace GameOff.Game
             set
             {
                 if (!value && shiftHeld) { ReleasePush(); ReleasePhase(); }
-                if (value && !shiftHeld) BeginScan();
+                if (value && !shiftHeld) { phaseCharged = 0; BeginScan(); if (!ScanRule && Outcome == Outcome.Running) AddTrace(s.operateCost, TraceCause.Operate, CellOf(Aim.y, Aim.x)); }   // D-152: 이전 규칙은 조준한 방이 곧 조작 가능한 방
                 if (!value) Scan = ScanPhase.None;
                 shiftHeld = value;
             }
@@ -128,7 +128,8 @@ namespace GameOff.Game
             int room = Aim.y * Board.Cols + Aim.x;
             if (scanned[room])
             {
-                Scan = scanFound[room] ? ScanPhase.Found : ScanPhase.Canceled;   // 기억한 방은 바로 결과(비용 없음, 함정도 다시 터지지 않음)
+                Scan = scanFound[room] ? ScanPhase.Found : ScanPhase.Canceled;   // 기억한 방은 바로 결과(탐색 비용 없음, 함정도 다시 터지지 않음)
+                if (Scan == ScanPhase.Found) AddTrace(s.operateCost, TraceCause.Operate, CellOf(Aim.y, Aim.x));   // D-152: 조작 시작
                 if (Scan == ScanPhase.Canceled) { LastCancelTrap = scanTrap[room]; ScanCancelSeq++; }
                 return;
             }
@@ -162,13 +163,13 @@ namespace GameOff.Game
             scanned[scanRoom] = true;
             scanFound[scanRoom] = Board.IsOperable(f, c);
             ScanDoneSeq++;
-            if (scanFound[scanRoom]) { Scan = ScanPhase.Found; return; }
+            if (scanFound[scanRoom]) { Scan = ScanPhase.Found; AddTrace(s.operateCost, TraceCause.Operate, CellOf(f, c)); return; }   // D-152: 조작 시작
             LastCancelTrap = Board.IsTrap(f, c);
             if (LastCancelTrap)
             {
                 // D-147: 함정 — 경보와 함께 추적도가 한 번에 오른다. 설계도 없이 취소
                 scanTrap[scanRoom] = true;
-                Tracking = Mathf.Min(s.trackingMax, Tracking + s.trapPenalty);
+                AddTrace(s.trapPenalty, TraceCause.Trap, CellOf(f, c));
                 LastTrapCell = new Vector2Int(c, f);
                 TrapSeq++;
                 NoteObstruct(Obstruct.Trap, cellOf[scanRoom] / Board.Cols, cellOf[scanRoom] % Board.Cols);   // D-149
@@ -305,8 +306,10 @@ namespace GameOff.Game
             {
                 BlockSeq++;
                 LastBlockCell = CellOf(Aim.y, Aim.x);
+                AddTrace(s.blockedCost, TraceCause.Blocked, LastBlockCell);   // D-152
                 return false;
             }
+            if (n > phaseCharged) { AddTrace(s.beatCost * (n - phaseCharged), TraceCause.Beat, CellOf(Aim.y, Aim.x)); phaseCharged = n; }   // D-152: 1박마다(한 번 누름 동안 더 큰 N으로 바꿀 때 차이만)
             PhaseN = n;
             phaseRoom = Aim.y * Board.Cols + Aim.x;
             PhaseSeq++;
@@ -654,7 +657,7 @@ namespace GameOff.Game
             if (ShiftDraining)
             {
                 float rate = s.trackingRatePerSecond * Board.TrackingRateScale;
-                if (PhaseN > 0) rate *= 1f + BeatClock.PhaseTrackingPerBeat * PhaseN;   // W-035: 앞당긴 박 수가 클수록 더 오른다
+                // D-152: 박자 배율(W-035 PhaseTrackingPerBeat)은 빼고 1박마다 고정 비용(TrySetPhase)으로 바꿨다
                 Tracking = Mathf.Min(s.trackingMax, Tracking + rate * dt);
             }
             CheckTraceLimits();
@@ -902,8 +905,8 @@ namespace GameOff.Game
                 if (!entered || detected || camCooldown[i] > 0f) continue;
                 SectorObject cam = cameras[i];
                 int zf = CameraZone(cam, out float left, out _);
-                Tracking = Mathf.Min(s.trackingMax, Tracking + DetectTrackingOf(cam));
                 DetectCount++;
+                AddTrace(DetectTrackingOf(cam), TraceCause.Spotted, new Vector2Int(Mathf.RoundToInt(left) / Board.SectorW, zf));
                 LastDetectCell = new Vector2Int(Mathf.RoundToInt(left) / Board.SectorW, zf);
                 NoteObstruct(Obstruct.Spotted, zf, LastDetectCell.x);   // D-149: 기록 줄은 GameView의 발각 처리가 남긴다
                 for (int k = 0; k < Board.Missions.Length; k++)
@@ -1047,6 +1050,7 @@ namespace GameOff.Game
             {
                 BlockSeq++;
                 LastBlockCell = CellOf(Aim.y, Aim.x);
+                AddTrace(s.blockedCost, TraceCause.Blocked, LastBlockCell);   // D-152
                 return false;
             }
             int dest = nf * Board.Cols + nc;
@@ -1056,6 +1060,7 @@ namespace GameOff.Game
             LastMoveTo = new Vector2Int(nc, nf);
             ApplySwap(src, dest);
             PushSeq++;
+            AddTrace(s.pushCost, TraceCause.Push, LastMoveTo);   // D-152
             return true;
         }
 
@@ -1182,6 +1187,31 @@ namespace GameOff.Game
         }
 
         /// <summary>추적도가 기준을 넘은 TraceLimit 미션을 실패로 확정한다(되돌리지 않음).</summary>
+        // ---------- D-152 한 번에 오르는 추적도(행동 비용) ----------
+
+        public enum TraceCause { Operate, Push, Beat, Blocked, Trap, Spotted }
+        /// <summary>한 번에 오른 추적도 사건 수. 늘어나면 화면이 원인 칸에 「+N」을 띄우고 게이지 새 칸을 번쩍인다.</summary>
+        public int TraceSpikeSeq { get; private set; }
+        public float LastSpikeAmount { get; private set; }
+        /// <summary>마지막 사건 직전 추적도(게이지에서 새로 찬 부분을 표시하는 데 쓴다).</summary>
+        public float LastSpikeFrom { get; private set; }
+        public TraceCause LastSpikeCause { get; private set; }
+        /// <summary>원인 칸(지금 칸 좌표: x = 열, y = 층).</summary>
+        public Vector2Int LastSpikeCell { get; private set; }
+        int phaseCharged;
+
+        void AddTrace(float amount, TraceCause cause, Vector2Int cell)
+        {
+            if (amount <= 0f || Outcome != Outcome.Running) return;
+            LastSpikeFrom = Tracking;
+            Tracking = Mathf.Min(s.trackingMax, Tracking + amount);
+            LastSpikeAmount = amount;
+            LastSpikeCause = cause;
+            LastSpikeCell = cell;
+            TraceSpikeSeq++;
+            CheckTraceLimits();
+        }
+
         void CheckTraceLimits()
         {
             PeakTracking = Mathf.Max(PeakTracking, Tracking);   // D-148: 추적도 미션 판정 값(지금까지 가장 높았던 추적도)

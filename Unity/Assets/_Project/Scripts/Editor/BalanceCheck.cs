@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using GameOff.Game;
@@ -20,6 +21,76 @@ namespace GameOff.EditorTools
             new[] { "1-4", Old5LevelPath }, new[] { "1-5", Old6LevelPath }, new[] { "1-6", Old4LevelPath },
             new[] { "2-1", Fac1Path }, new[] { "2-2", Fac2Path }, new[] { "2-3", Fac3Path },
         };
+
+        // ---------- D-152 행동 비용(검사 예상값 계산용) ----------
+        static Dt.GameSettings Settings => AssetDatabase.LoadAssetAtPath<Dt.GameSettings>("Assets/_Project/Data/GameSettings.asset");
+        static float OpCost => Settings.operateCost;
+        static float BlockCost => Settings.blockedCost;
+        static float BeatCost => Settings.beatCost;
+        static float PushCost => Settings.pushCost;
+
+        /// <summary>자동 확인 전용: 추적도를 바로 정한다(최대 근처 동작 확인용).</summary>
+        static void SetTracking(GameSim s, float v) => typeof(GameSim).GetProperty("Tracking").GetSetMethod(true).Invoke(s, new object[] { v });
+
+        /// <summary>D-152: 행동 비용(조작 시작·밀기·막힘·박자·함정 값)과 「+N」 알림(원인 칸 글·게이지 번쩍임·틱 소리).</summary>
+        static IEnumerator D152Checks()
+        {
+            var set = Settings;
+            Check("D-152 settings: Shift 6/s, trap 8, operate 2, push 3, beat 2, blocked 2",
+                Near(set.trackingRatePerSecond, 6f, 0.0001f) && Near(set.trapPenalty, 8f, 0.0001f) && Near(set.operateCost, 2f, 0.0001f)
+                && Near(set.pushCost, 3f, 0.0001f) && Near(set.beatCost, 2f, 0.0001f) && Near(set.blockedCost, 2f, 0.0001f));
+
+            // 시뮬레이션(새 규칙, 탐색은 바로 끝냄): 1-1 A 끝 방(레일)
+            bool legacy0 = GameSim.DebugLegacyRules;
+            GameSim.DebugLegacyRules = false;
+            GameSim.DebugInstantScan = true;
+            var r = new Rig(Old1LevelPath);
+            GameSim s = r.S;
+            bool aimed = AimTo(r, 1, 0);
+            float scan = set.trackingRatePerSecond * s.Board.TrackingRateScale * set.scanSeconds;
+            r.Shift = true; s.ShiftHeld = true;
+            bool op = Near(s.Tracking, scan + OpCost, 0.01f) && s.TraceSpikeSeq == 1 && s.LastSpikeCause == GameSim.TraceCause.Operate && Near(s.LastSpikeAmount, OpCost, 0.001f);
+            float t0 = s.Tracking;
+            bool pushed = s.TryPush(1, 0);
+            bool push = pushed && Near(s.Tracking - t0, PushCost, 0.01f) && s.TraceSpikeSeq == 2 && s.LastSpikeCause == GameSim.TraceCause.Push && s.LastSpikeCell == s.LastMoveTo;
+            t0 = s.Tracking;
+            bool blockedTry = !s.TryPush(1, 0);
+            bool blocked = blockedTry && Near(s.Tracking - t0, BlockCost, 0.01f) && s.TraceSpikeSeq == 3 && s.LastSpikeCause == GameSim.TraceCause.Blocked && Near(s.LastSpikeFrom, t0, 0.001f);
+            r.Release();
+            t0 = s.Tracking;
+            r.Shift = true; s.ShiftHeld = true;   // 기억한 방: 탐색 비용 없이 조작 시작만
+            bool again = Near(s.Tracking - t0, OpCost, 0.01f) && s.TraceSpikeSeq == 4;
+            GameSim.DebugInstantScan = false;
+            GameSim.DebugLegacyRules = legacy0;
+            Check("D-152 sim (1-1 A end room): operate start +" + OpCost + " after the scan, push +" + PushCost + " (at the moved-to cell), blocked push +" + BlockCost + ", remembered room again = operate only (spike seq " + s.TraceSpikeSeq + ")",
+                aimed && op && push && blocked && again);
+
+            // 화면: 1-1에서 레일 방을 탐색해 찾으면 「+2 TRACE」 글·게이지 새 칸 번쩍임·틱 소리
+            GameRenderer rd = view.Renderer;
+            GameSim.DebugLegacyRules = false;
+            shift = false;
+            SetActiveRequest(2);
+            view.DebugStartLevel(LoadLevel("Ch1Old_1.asset"));
+            yield return Frames(3);
+            yield return AimTo(1, 0);
+            int snd0 = view.SpikeSounds, seq0 = Sim.TraceSpikeSeq;
+            shift = true;
+            yield return WaitUntil(() => Sim.Scan == GameSim.ScanPhase.Found, "D-152 scan finds the rail room", 2000);
+            yield return Frames(2);
+            string text = rd.SpikeText;
+            bool gauge = rd.SpikeGaugeDrawn;
+            Check("D-152 screen: operate start shows '+2 " + Loc.T("marker.trace") + "' over the room, flashes the new gauge part, plays the tick (text " + (text ?? "null") + ", gauge " + gauge + ", sounds +" + (view.SpikeSounds - snd0) + ")",
+                Sim.TraceSpikeSeq == seq0 + 1 && text == "+2 " + Loc.T("marker.trace") && gauge && view.SpikeSounds == snd0 + 1);
+            CaptureW30("d152-01-spike");
+            next.Right = true;
+            yield return Frames(3);
+            CaptureW30("d152-02-push");
+            double tw = Now; while (Now - tw < 1.2) yield return null;   // 시간 기준
+            Check("D-152 screen: the '+N' text is gone after 0.9 s", rd.SpikeText == null);
+            shift = false;
+            yield return Frames(3);
+            GameSim.DebugLegacyRules = legacy0;
+        }
 
         [MenuItem("GameOff/Balance Check (legacy vs D-145)")]
         public static void BalanceMenu()

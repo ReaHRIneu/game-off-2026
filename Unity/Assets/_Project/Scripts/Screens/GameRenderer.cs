@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using GameOff.Data;
 using UnityEngine;
@@ -846,6 +846,7 @@ namespace GameOff.Game
             if (sim.ShiftHeld && sim.Outcome == Outcome.Running && b.HasClocks && b.HasClock(aim.y, aim.x) && !sim.Pushed) DrawPhasePreview(sim, ax - cx + VX, ay - cy + VY, b);   // W-035: 설계도 미리보기 +1·+2·+3박
             DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!(D-150: 표지보다 먼저 그려 표지를 가리지 않음)
             DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
+            DrawTraceSpikes(sim, b, cx, cy);     // D-152: 한 번에 오른 추적도 「+N」(원인 칸 위, 설계도·표지보다 위)
             DrawChecks(sim, b, cx, cy, tx, ty);
             DrawFailRect(v, sim, b, cx, cy);
             if (b.HasClocks) DrawBeatBar(sim);   // W-035: 4칸 박자 표시
@@ -1915,6 +1916,61 @@ namespace GameOff.Game
             ObstructFlashDrawn = true;
         }
 
+        // ---------- D-152 한 번에 오른 추적도 알림 ----------
+
+        public const float SpikePopupSeconds = 0.9f, SpikeGaugeSeconds = 0.4f;
+        struct SpikePopup { public Vector2Int Cell; public float Amount, Start; public bool Big; }
+        readonly List<SpikePopup> spikes = new List<SpikePopup>();
+        GameSim spikeSim;
+        int spikeSeen;
+        float spikeGaugeStart = -999f, spikeGaugeFrom;
+        /// <summary>자동 확인용: 이번 프레임에 그린 「+N」 글(없으면 null)과 게이지 새 칸 번쩍임 여부.</summary>
+        public string SpikeText { get; private set; }
+        public bool SpikeGaugeDrawn { get; private set; }
+
+        /// <summary>
+        /// 게이지를 늘 볼 수 없으므로, 행동 비용·함정·발각으로 추적도가 한 번에 오르면 원인 칸 가운데 높이에 「+N TRACE」를 0.9초 띄운다(위로 8px 떠오름, 끝 0.2초 깜빡임).
+        /// 같은 칸에서 0.2초 안에 이어진 사건(조작 시작 + 밀기 등)은 한 글로 합친다. 5 이상은 빨강, 그 아래는 노랑.
+        /// </summary>
+        void DrawTraceSpikes(GameSim sim, Board b, int cx, int cy)
+        {
+            SpikeText = null;
+            if (spikeSim != sim || sim.TraceSpikeSeq < spikeSeen) { spikeSim = sim; spikeSeen = sim.TraceSpikeSeq; spikes.Clear(); spikeGaugeStart = -999f; }
+            if (sim.TraceSpikeSeq != spikeSeen)
+            {
+                spikeSeen = sim.TraceSpikeSeq;
+                int last = spikes.Count - 1;
+                if (last >= 0 && spikes[last].Cell == sim.LastSpikeCell && frameNow - spikes[last].Start < 0.2f)
+                {
+                    var p = spikes[last]; p.Amount += sim.LastSpikeAmount; p.Big = p.Amount >= 5f; spikes[last] = p;
+                }
+                else
+                {
+                    spikes.Add(new SpikePopup { Cell = sim.LastSpikeCell, Amount = sim.LastSpikeAmount, Start = frameNow, Big = sim.LastSpikeAmount >= 5f });
+                    if (frameNow - spikeGaugeStart >= SpikeGaugeSeconds) spikeGaugeFrom = sim.LastSpikeFrom;
+                }
+                spikeGaugeStart = frameNow;
+            }
+            for (int i = spikes.Count - 1; i >= 0; i--)
+            {
+                SpikePopup p = spikes[i];
+                float t = frameNow - p.Start;
+                if (t >= SpikePopupSeconds || t < 0f) { spikes.RemoveAt(i); continue; }
+                if (t > SpikePopupSeconds - 0.2f && Mathf.FloorToInt(t / 0.05f) % 2 == 1) continue;
+                string text = "+" + Mathf.RoundToInt(p.Amount) + " " + Loc.T("marker.trace");
+                int w = PixelCanvas.TextWidth(text) + 8, h = Fx.MarkerHeightPx;
+                int mx = VX + b.SectorLeft(p.Cell.x) - cx + b.SectorW / 2;
+                int y = VY + b.SectorTop(p.Cell.y) - cy + 40 - Mathf.RoundToInt(8f * Mathf.Min(1f, t / 0.4f));   // 방 위쪽 표지(MOVED 등)와 겹치지 않게 가운데 높이에서 떠오름
+                int x = Mathf.Clamp(mx - w / 2, VX + 1, VX + VW - w - 1);
+                y = Mathf.Clamp(y, VY + 1, VY + VH - h - 1);
+                Color32 c = p.Big ? Rd : Yl;
+                cv.Fill(x, y, w, h, K);
+                cv.Box(x, y, x + w - 1, y + h - 1, c);
+                cv.Text(x + 4, y + 2, text, c);
+                SpikeText = text;
+            }
+        }
+
         /// <summary>대상이 문·레이저·프레스에 막혀 기다리는 동안 머리 위에 빨간 표지(원인 이름).</summary>
         void DrawWaitTag(GameSim sim, int cx, int top)
         {
@@ -2131,6 +2187,16 @@ namespace GameOff.Game
             for (int i = 0; i < fill; i++)
                 if (i % 4 != 3) cv.Fill(gx + 2 + i, gy + 2, 1, 5, Rd);
             if (fill > 2) cv.Fill(gx + 2, gy + 2, fill, 1, Wh);
+            // D-152: 한 번에 오른 부분을 0.4초 동안 흰색으로(0.1초 간격 깜빡임)
+            SpikeGaugeDrawn = false;
+            float st = frameNow - spikeGaugeStart;
+            if (st >= 0f && st < SpikeGaugeSeconds && spikeSim == sim && Mathf.FloorToInt(st / 0.1f) % 2 == 0)
+            {
+                int from = Mathf.RoundToInt((gw - 4) * Mathf.Clamp01(spikeGaugeFrom / sim.TrackingMax));
+                for (int i = from; i < fill; i++)
+                    if (i % 4 != 3) cv.Fill(gx + 2 + i, gy + 2, 1, 5, Wh);
+                SpikeGaugeDrawn = fill > from;
+            }
             if (GaugeBlinkOff && fill > 0)
             {
                 // W-028 1-4: 채워진 끝 칸 1개(4px 묶음)가 깜빡인다.

@@ -418,7 +418,7 @@ namespace GameOff.EditorTools
                 new RequestEntry
                 {
                     id = "old-1-1", chapter = 1, client = "???", title = "ACROSS THE ALLEY", summary = "GUIDE THEM ACROSS THE ALLEY.\nSLIDE A ROOM TO BRIDGE THE GAP.\nREACH THE EXIT.",
-                    missionNames = new[] { "REACH THE EXIT", "PASS B-SIDE TERMINAL", "KEEP TRACE AT 55 OR LESS" },
+                    missionNames = new[] { "REACH THE EXIT", "PASS B-SIDE TERMINAL", "KEEP TRACE AT 35 OR LESS" },
                     level = old1,
                     dialogue = odlg1,
                 },
@@ -433,7 +433,7 @@ namespace GameOff.EditorTools
                 new RequestEntry
                 {
                     id = "old-1-3", chapter = 1, client = "???", title = "SWAP SHOP", summary = "A LASER HALL BLOCKS THE WAY.\nSWAP THE SHOP PAST IT.\nREACH THE EXIT.",
-                    missionNames = new[] { "REACH THE EXIT", "PASS UPSTAIRS TERMINAL", "KEEP TRACE AT 80 OR LESS" },
+                    missionNames = new[] { "REACH THE EXIT", "PASS UPSTAIRS TERMINAL", "KEEP TRACE AT 35 OR LESS" },
                     level = old3,
                     dialogue = odlg3,
                 },
@@ -441,7 +441,7 @@ namespace GameOff.EditorTools
                 new RequestEntry
                 {
                     id = "old-1-f", chapter = 1, client = "???", title = "DOUBLE HAUL", summary = "CARRY THEM ACROSS THE ALLEY.\nLET GO, AIM AGAIN, CARRY AGAIN.\nREACH THE ROOF.",
-                    missionNames = new[] { "REACH THE ROOF", "PASS B CELLAR TERMINAL", "KEEP TRACE AT 60 OR LESS" },
+                    missionNames = new[] { "REACH THE ROOF", "PASS B CELLAR TERMINAL", "KEEP TRACE AT 35 OR LESS" },
                     level = old5,
                     dialogue = odlg5,
                 },
@@ -804,7 +804,7 @@ namespace GameOff.EditorTools
             {
                 new MissionDef { kind = MissionKind.PassObject },                         // REACH THE EXIT
                 new MissionDef { kind = MissionKind.PassObject },                         // B-SIDE TERMINAL
-                new MissionDef { kind = MissionKind.TraceLimit, limit = 55f },            // TRACE <= 55(W-031b: 의도 ★3 라이트 46.4)
+                new MissionDef { kind = MissionKind.TraceLimit, limit = 35f },            // TRACE <= 35(D-152: ★3 최적 18.4 + 헛조작 약 4회. 이전 55)
             };
             l.tutorial = false;
             l.showGuide = true;
@@ -913,7 +913,7 @@ namespace GameOff.EditorTools
             {
                 new MissionDef { kind = MissionKind.PassObject },                         // REACH THE EXIT
                 new MissionDef { kind = MissionKind.PassObject },                         // UPSTAIRS TERMINAL
-                new MissionDef { kind = MissionKind.TraceLimit, limit = 80f },            // TRACE <= 80(D-115, W-031b: 탐색 C 라이트 70.6)
+                new MissionDef { kind = MissionKind.TraceLimit, limit = 35f },            // TRACE <= 35(D-152: ★3 C 최적 21.0 + 헛조작 약 4회. 이전 80)
             };
             l.tutorial = false;
             l.showGuide = false;                              // W-033(D-122): 1-3은 단계 안내 없음
@@ -1021,7 +1021,7 @@ namespace GameOff.EditorTools
             {
                 new MissionDef { kind = MissionKind.PassObject },                         // REACH THE ROOF
                 new MissionDef { kind = MissionKind.PassObject },                         // B CELLAR TERMINAL
-                new MissionDef { kind = MissionKind.TraceLimit, limit = 60f },            // TRACE <= 60 [임시: 메인이 측정값으로 정함]
+                new MissionDef { kind = MissionKind.TraceLimit, limit = 35f },            // TRACE <= 35(D-152: ★3 최적 17.6 + 헛조작 약 4회. 이전 60)
             };
             l.tutorial = false;
             l.showGuide = false;                              // D-122: 2스테이지부터 단계 안내 없음
@@ -1130,7 +1130,7 @@ namespace GameOff.EditorTools
         }
 
         // 챕터 2 솜씨 미션 TRACE 기준(W-038): 라이트 유저 모델로 잰 값에서 [제안]. 바꾸면 Strings.csv의 d.mission.trace_* 행도 함께
-        public const int Fac1Trace = 40, Fac3Trace = 95;
+        public const int Fac1Trace = 30, Fac3Trace = 50;   // D-152: 최적 11.7·33.0 + 헛조작 약 4회(이전 40·95)
 
         static SectorDef ClockRoom(int floor, int col, bool rail = false) =>
             new SectorDef { floor = floor, col = col, target = SectorTarget.Objects, clock = true, rail = rail };

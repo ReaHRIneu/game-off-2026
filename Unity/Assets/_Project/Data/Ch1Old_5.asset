@@ -144,7 +144,7 @@ MonoBehaviour:
   - kind: 3
     floor: 0
     col: 0
-    limit: 60
+    limit: 35
   tutorial: 0
   tutorialSteps: []
   starTwoHint: 

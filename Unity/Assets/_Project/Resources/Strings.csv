@@ -125,6 +125,7 @@ marker.moved,MOVED,이동
 marker.no_effect,NO EFFECT,효과 없음
 marker.no_signal,NO SIGNAL,신호 없음
 marker.trap,TRAP!,함정!
+marker.trace,TRACE,추적도
 marker.wait_door,WAIT: DOOR,대기: 문
 marker.wait_laser,WAIT: LASER,대기: 레이저
 marker.wait_press,WAIT: PRESS,대기: 프레스
@@ -170,16 +171,14 @@ d.title.test-2-0,PRESS TEST,
 d.mission.trap_the_intruder,TRAP THE INTRUDER,침입자 가두기
 d.mission.reach_the_exit,REACH THE EXIT,출구까지 가기
 d.mission.b_side_terminal,PASS B-SIDE TERMINAL,B동 단말 거쳐 가기
-d.mission.trace_55,KEEP TRACE AT 55 OR LESS,추적도 55 넘기지 않기
+d.mission.trace_35,KEEP TRACE AT 35 OR LESS,추적도 35 넘기지 않기
 d.mission.reach_the_roof,REACH THE ROOF,옥상까지 가기
 d.mission.warehouse_terminal,PASS WAREHOUSE TERMINAL,창고 단말 거쳐 가기
 d.mission.unseen,STAY OFF CAMERA,카메라에 들키지 않기
 d.mission.upstairs_terminal,PASS UPSTAIRS TERMINAL,위층 단말 거쳐 가기
-d.mission.trace_80,KEEP TRACE AT 80 OR LESS,추적도 80 넘기지 않기
 d.mission.cellar_terminal,PASS CELLAR TERMINAL,지하 단말 거쳐 가기
 d.mission.b_cellar_terminal,PASS B CELLAR TERMINAL,B동 지하 단말 거쳐 가기
 d.mission.store_terminal,PASS STORE TERMINAL,가게 단말 거쳐 가기
-d.mission.trace_60,KEEP TRACE AT 60 OR LESS,추적도 60 넘기지 않기
 d.building.home_bldg,HOME BLDG,우리 건물
 d.tut.home1.1,AN INTRUDER. KEEP THEM AWAY FROM YOUR ROOM.,침입자다. 내 방에 못 오게 막아.
 d.tut.home1.2,SHIFT RAISES YOUR TRACE. AT 100 YOU ARE FOUND.,SHIFT를 누르면 추적도가 오른다. 100이 되면 들킨다.
@@ -289,5 +288,5 @@ d.dlg.fac3.b3,THE BEAT FIRST. THEN THE ROOM.,박자 먼저. 방은 그다음.
 d.dlg.fac3.e1,THOSE PATROL CRATES... SAME SQUAD THAT CHASED ME.,그 단속반 상자들... 날 쫓던 그 팀이야.
 d.dlg.fac3.e2,THEN WE KEEP LOOKING.,그럼 계속 찾아보지.
 d.dlg.fac3.e3,CLEAN. I'LL CALL.,깔끔하군. 연락하지.
-d.mission.trace_40,KEEP TRACE AT 40 OR LESS,추적도 40 넘기지 않기
-d.mission.trace_95,KEEP TRACE AT 95 OR LESS,추적도 95 넘기지 않기
+d.mission.trace_30,KEEP TRACE AT 30 OR LESS,추적도 30 넘기지 않기
+d.mission.trace_50,KEEP TRACE AT 50 OR LESS,추적도 50 넘기지 않기

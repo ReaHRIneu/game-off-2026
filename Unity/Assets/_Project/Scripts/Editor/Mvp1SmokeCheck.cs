@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -639,6 +639,7 @@ namespace GameOff.EditorTools
             // 대조: 튜토리얼이 아닌 W-004 테스트 의뢰는 같은 조건에서 카운트다운이 시작되고 게임오버가 된다
             var t = new Rig();
             t.Shift = true;
+            SetTracking(t.S, t.S.TrackingMax - 2f);   // D-152: 초당 6이라 Shift만으로는 의뢰가 먼저 끝난다 → 최대 가까이에서 시작
             t.Until(() => t.S.CountdownActive, 20f);
             Check("non-tutorial (W-004 test level): countdown starts at tracking max", t.S.CountdownActive && t.S.Tracking >= t.S.TrackingMax);
             t.Until(() => t.S.Outcome != Outcome.Running, 20f);
@@ -1184,7 +1185,7 @@ namespace GameOff.EditorTools
             yield return Frames(30);
             Check("W-013 0-2 started, tracking 0, danger not playing", view.CurrentPhase == GameView.Phase.Playing && Sim.Tracking < 1f && !Glitch.IsPlaying(Glitch.Danger));
             shift = true;
-            Advance(() => Sim.Tracking >= Sim.TrackingMax * 0.7f, 10f);
+            Advance(() => Sim.Tracking >= Sim.TrackingMax * 0.7f, 20f);   // D-152: 초당 6
             bool dangerSeen = false;
             for (int i = 0; i < 90 && !dangerSeen; i++) { yield return null; dangerSeen = Glitch.IsPlaying(Glitch.Danger); }   // Shift 진입 글리치(0.1초)가 끝나면 바로 재생
             Check("W-013 tracking reached 70% (" + Sim.Tracking.ToString("0") + ") -> danger glitch plays", Sim.Tracking >= Sim.TrackingMax * 0.7f && dangerSeen);
@@ -1322,9 +1323,9 @@ namespace GameOff.EditorTools
                 var r = new Rig(Old1LevelPath);
                 GameSim s = r.S;
                 Board b = s.Board;
-                Check("W-014 1-1 map (W-031): 3 floors x 5 cols (map 800x344), not tutorial, rails, 3 missions (final, terminal, TRACE<=55 since W-031b), guide steps on (showGuide)",
+                Check("W-014 1-1 map (W-031): 3 floors x 5 cols (map 800x344), not tutorial, rails, 3 missions (final, terminal, TRACE<=35 since D-152), guide steps on (showGuide)",
                     b.Floors == 3 && b.Cols == 5 && b.MapW == 800 && b.MapH == 344 && !b.Tutorial && b.HasRails && b.Missions.Length == 3
-                    && b.Missions[2].kind == Dt.MissionKind.TraceLimit && Near(b.Missions[2].limit, 55f) && b.BuildingName == "OLD TOWN A/B");
+                    && b.Missions[2].kind == Dt.MissionKind.TraceLimit && Near(b.Missions[2].limit, 35f) && b.BuildingName == "OLD TOWN A/B");
                 Check("W-014 1-1 empty cells are exactly col 2 on 3F, 2F and 1F (W-031); rail only on the A end room (3F col 1)",
                     b.IsEmpty(0, 2) && b.IsEmpty(1, 2) && b.IsEmpty(2, 2) && !b.IsEmpty(0, 1) && !b.IsEmpty(1, 1) && !b.IsEmpty(2, 1) && b.HasRail(0, 1) && !b.HasRail(0, 4) && !b.HasRail(1, 0));
                 Check("W-014 1-1 operable (aimable) sectors: A end room (rail) and B stairs room", b.IsOperable(0, 1) && b.IsOperable(0, 4) && !b.IsOperable(1, 1));
@@ -1335,7 +1336,8 @@ namespace GameOff.EditorTools
                 Check("W-014 R1: runner turns back at the empty cell beyond the A end room (2F col 2): x = 320 - 9 = 311", turned && Near(s.TargetX, 311f, 0.5f) && s.TargetFloor == 0);
                 Rig big = new Rig(Old1LevelPath);
                 big.Shift = true;
-                big.Run(20f);
+                SetTracking(big.S, big.S.TrackingMax - 2f);   // D-152: 초당 4.2라 최대 가까이에서 시작
+                big.Run(10f);
                 Check("W-014 1-1 is not a tutorial: tracking at max starts the countdown and the request ends in GAME OVER (not suppressed)", big.S.CountdownActive && big.S.Outcome == Outcome.GameOver);
                 var tut = new Tutorial(AssetDatabase.LoadAssetAtPath<Dt.LevelData>(Old1LevelPath));
                 var r2 = new Rig(Old1LevelPath);
@@ -1368,7 +1370,7 @@ namespace GameOff.EditorTools
                 bool pushed = r.Push(1, 0);
                 Check("W-014 R2/R8: room without rail (B stairs room): push is blocked - no move, BlockSeq 1, aim and rooms unchanged", aimedStairs && !pushed && s.BlockSeq == 1 && !s.Pushed && !s.IsDisplaced(0, 4) && s.PushSeq == 0 && s.Aim == P(4, 0));
                 r.Run(0.5f);
-                Check("W-014 R8/R9: tracking after a blocked push + 0.5 s Shift = 0.5 x base rate x 0.7 (Shift time only, no extra cost; chapter 1 scale 0.7 since W-031; W-050: computed from GameSettings); aim still locked in Shift (R7)", Near(s.Tracking, 0.5f * BaseRate * 0.7f, 0.01f) && !s.MoveAim(-1, 0));
+                Check("W-014 R8/R9·D-152: tracking after a blocked push + 0.5 s Shift = operate + blocked + 0.5 x base rate x 0.7 (chapter 1 scale 0.7; computed from GameSettings); aim still locked in Shift (R7)", Near(s.Tracking, OpCost + BlockCost + 0.5f * BaseRate * 0.7f, 0.01f) && !s.MoveAim(-1, 0));
                 // 맵 밖
                 r = new Rig(Old1LevelPath); s = r.S;
                 r.Jump(1, 0);
@@ -1804,8 +1806,8 @@ namespace GameOff.EditorTools
                 bool off = !s.CameraOn(cam) && s.CameraCooldown(0) <= 0f;
                 r.Release();
                 r.Run(1f / 60f);
-                Check("R-C4 control: Shift on then released after the wait ended (camera cooldown 0) detects once more (count " + s.DetectCount + ", tracking " + s.Tracking.ToString("0.0") + " = min(max, " + before.ToString("0.0") + " + 80 + 0.5 s of Shift at the level rate))",
-                    off && s.DetectCount == 2 && Near(s.Tracking, Mathf.Min(s.TrackingMax, before + 80f + 0.5f * BaseRate * s.Board.TrackingRateScale), 0.01f));
+                Check("R-C4 control: Shift on then released after the wait ended (camera cooldown 0) detects once more (count " + s.DetectCount + ", tracking " + s.Tracking.ToString("0.0") + " = min(max, " + before.ToString("0.0") + " + 80 + operate + 0.5 s of Shift at the level rate))",
+                    off && s.DetectCount == 2 && Near(s.Tracking, Mathf.Min(s.TrackingMax, before + 80f + OpCost + 0.5f * BaseRate * s.Board.TrackingRateScale), 0.01f));
                 // 대기 중(3초 안) 껐다 켜면 발각 없음
                 r.Shift = true; s.ShiftHeld = true;
                 r.Run(0.5f);
@@ -2037,8 +2039,8 @@ namespace GameOff.EditorTools
             yield return Frames(2);
             double blockElapsed = EditorApplication.timeSinceStartup - tBlock0;
             float blockRise = Sim.Tracking - trBefore;
-            Check("W-014 1-1 second arrow while pushed is blocked: BlockSeq +1, short block sound played (+1), room stays pushed, tracking rose only by Shift time (rise " + blockRise.ToString("0.00") + " in " + blockElapsed.ToString("0.00") + " s, rate 20/s, no extra cost; BlockSeq " + Sim.BlockSeq + ", sounds " + view.BlockSoundCount + ")",
-                Sim.BlockSeq == blocks + 1 && view.BlockSoundCount == sounds + 1 && Sim.Pushed && blockRise <= BaseRate * (float)(blockElapsed + 0.15) && blockRise >= 0f);
+            Check("W-014 1-1 second arrow while pushed is blocked: BlockSeq +1, short block sound played (+1), room stays pushed, tracking rose by Shift time + the blocked cost (D-152) (rise " + blockRise.ToString("0.00") + " in " + blockElapsed.ToString("0.00") + " s; BlockSeq " + Sim.BlockSeq + ", sounds " + view.BlockSoundCount + ")",
+                Sim.BlockSeq == blocks + 1 && view.BlockSoundCount == sounds + 1 && Sim.Pushed && blockRise <= BlockCost + BaseRate * (float)(blockElapsed + 0.15) && blockRise >= BlockCost);
             CaptureW14("03-1-1-blocked-shake");
             yield return Frames(1);
             view.Renderer.FreezeShakeTick = -1;
@@ -3954,9 +3956,11 @@ namespace GameOff.EditorTools
                 Check("W-031 " + z.name + " map: " + z.floors + " floors x " + z.cols + " cols, layout loaded with the same size, TrackingRateScale " + z.scale.ToString("0.0"),
                     b.Floors == z.floors && b.Cols == z.cols && b.Layout != null && b.Layout.Floors == z.floors && b.Layout.Cols == z.cols && Near(b.TrackingRateScale, z.scale, 0.0001f));
                 r.Shift = true;
+                r.Run(0.6f);   // D-152: 누르는 순간의 조작 시작 비용·탐색은 빼고 잰다
+                float t0 = r.S.Tracking;
                 r.Run(1f);
                 // 1초 = 60단계 x 1/60초. 시작 대기·튜토리얼 여부와 관계없이 Shift 중 상승량만 본다(추적도 최대 이전)
-                Check("W-031 " + z.name + " Shift held for 1 s raises tracking by base rate x scale = " + (BaseRate * z.scale).ToString("0.0") + " (" + (z.scale < 1f ? "chapter 1 scale " + z.scale.ToString("0.0") : "scale 1.0") + "), measured " + r.S.Tracking.ToString("0.00"), Near(r.S.Tracking, BaseRate * z.scale, 0.05f));
+                Check("W-031 " + z.name + " Shift held for 1 s raises tracking by base rate x scale = " + (BaseRate * z.scale).ToString("0.0") + " (" + (z.scale < 1f ? "chapter 1 scale " + z.scale.ToString("0.0") : "scale 1.0") + "), measured " + (r.S.Tracking - t0).ToString("0.00"), Near(r.S.Tracking - t0, BaseRate * z.scale, 0.05f));
             }
             {
                 // 0-2 대조: 해치도 엘리베이터도 건드리지 않으면 1F 엘리베이터가 3F로 올리고, 주인공 방 문(실패 지점)에 닿아 Failed
@@ -4007,7 +4011,7 @@ namespace GameOff.EditorTools
             Check("W-031 test request (default) scale 1.0", Near(t.S.Board.TrackingRateScale, 1f, 0.0001f));
             // 중계기·발각·게임오버·카운트다운 값은 그대로(GameSettings)
             var set = AssetDatabase.LoadAssetAtPath<GameOff.Data.GameSettings>("Assets/_Project/Data/GameSettings.asset");
-            Check("W-031·W-050·D-147 GameSettings: rate 13 per second (20 -> 15 D-137 -> 13 D-147), max 100", Near(set.trackingRatePerSecond, 13f, 0.0001f) && Near(set.trackingMax, 100f, 0.0001f));
+            Check("W-031·W-050·D-147·D-152 GameSettings: rate 6 per second (20 -> 15 D-137 -> 13 D-147 -> 6 D-152), max 100", Near(set.trackingRatePerSecond, 6f, 0.0001f) && Near(set.trackingMax, 100f, 0.0001f));
         }
 
         /// <summary>W-031 경로·표만 빠르게 돌리는 메뉴(Play 모드 없이). 결과는 Unity/Logs/w031-routes.txt.</summary>
@@ -4061,7 +4065,7 @@ namespace GameOff.EditorTools
                 && view.Desk.State(4) == RequestState.New && view.Desk.State(5) == RequestState.Locked && view.DeskIndex == 4);
             Dt.RequestEntry e3 = view.Desk.Entry(4), e4 = view.Desk.Entry(7);
             Check("W-029 data: 1-3 id old-1-3, title SWAP SHOP, client ???, missions REACH THE EXIT / UPSTAIRS TERMINAL / TRACE <= 80",
-                e3.id == "old-1-3" && e3.title == "SWAP SHOP" && e3.client == "???" && e3.missionNames.Length == 3 && e3.missionNames[0] == "REACH THE EXIT" && e3.missionNames[1] == "PASS UPSTAIRS TERMINAL" && e3.missionNames[2] == "KEEP TRACE AT 80 OR LESS"
+                e3.id == "old-1-3" && e3.title == "SWAP SHOP" && e3.client == "???" && e3.missionNames.Length == 3 && e3.missionNames[0] == "REACH THE EXIT" && e3.missionNames[1] == "PASS UPSTAIRS TERMINAL" && e3.missionNames[2] == "KEEP TRACE AT 35 OR LESS"
                 && e3.summary == "A LASER HALL BLOCKS THE WAY.\nSWAP THE SHOP PAST IT.\nREACH THE EXIT.");
             Check("W-029 data (W-036: now 1-6): id old-1-4, title ROOFTOP RUN, client ???, missions REACH THE ROOF / CELLAR TERMINAL / UNSEEN",
                 e4.id == "old-1-4" && e4.title == "ROOFTOP RUN" && e4.client == "???" && e4.missionNames.Length == 3 && e4.missionNames[0] == "REACH THE ROOF" && e4.missionNames[1] == "PASS CELLAR TERMINAL" && e4.missionNames[2] == "STAY OFF CAMERA"
@@ -5133,7 +5137,7 @@ namespace GameOff.EditorTools
             Fit("tut.trace_max", Loc.T("tut.trace_max"), 500); Fit("tut.fail_notice", Loc.T("tut.fail_notice"), 500);
 
             // 마커(장면 위 표지): 섹터 폭 160 안
-            foreach (string id in new[] { "marker.run", "marker.stop", "marker.on", "marker.off", "marker.open", "marker.closed", "marker.moved", "marker.no_effect", "marker.rail_hint", "marker.no_signal", "marker.trap" }) Fit(id, Loc.T(id), 150);
+            foreach (string id in new[] { "marker.run", "marker.stop", "marker.on", "marker.off", "marker.open", "marker.closed", "marker.moved", "marker.no_effect", "marker.rail_hint", "marker.no_signal", "marker.trap", "marker.trace" }) Fit(id, Loc.T(id), 150);
 
             // 키 안내 띠(하단): 한 줄 전체 폭
             string[][] bands =
@@ -5415,8 +5419,8 @@ namespace GameOff.EditorTools
             int blocks = s.BlockSeq;
             bool okBlocked = !s.TrySetPhase(2);
             r.Run(1f);
-            Check("W-035 Shift + 2 on a room without a clock: blocked (BlockSeq +1, no offset, same block feedback as the room push), tracking only the plain Shift base rate x 0.7 per second (measured " + s.Tracking.ToString("0.00") + ")",
-                aimed && okBlocked && s.BlockSeq == blocks + 1 && s.PhaseN == 0 && Near(s.LastBlockCell.x, 3f, 0.01f) && Near(s.Tracking, BaseRate * 0.7f, 0.05f));
+            Check("W-035 Shift + 2 on a room without a clock: blocked (BlockSeq +1, no offset, same block feedback as the room push), tracking = operate + blocked (D-152) + the plain Shift base rate x 0.7 per second (measured " + s.Tracking.ToString("0.00") + ")",
+                aimed && okBlocked && s.BlockSeq == blocks + 1 && s.PhaseN == 0 && Near(s.LastBlockCell.x, 3f, 0.01f) && Near(s.Tracking, OpCost + BlockCost + BaseRate * 0.7f, 0.05f));
 
             // ----- 한 번 누름 동안 방 밀기와 숫자는 하나만 -----
             lvBlock.sectors = new[]
@@ -5459,8 +5463,8 @@ namespace GameOff.EditorTools
                 q.Run(1f);
                 rates[n] = q.S.Tracking;
             }
-            Check("W-035 tracking while Shift is held: base rate x 0.7 x (1 + 0.25 N) per second for N 0..3 (W-050: computed from GameSettings; measured " + rates[0].ToString("0.00") + " / " + rates[1].ToString("0.00") + " / " + rates[2].ToString("0.00") + " / " + rates[3].ToString("0.00") + ")",
-                Near(rates[0], BaseRate * 0.7f, 0.05f) && Near(rates[1], BaseRate * 0.7f * 1.25f, 0.05f) && Near(rates[2], BaseRate * 0.7f * 1.5f, 0.05f) && Near(rates[3], BaseRate * 0.7f * 1.75f, 0.05f));
+            Check("W-035·D-152 tracking for 1 s of Shift: operate + base rate x 0.7 + beat cost x N for N 0..3 (W-050: computed from GameSettings; measured " + rates[0].ToString("0.00") + " / " + rates[1].ToString("0.00") + " / " + rates[2].ToString("0.00") + " / " + rates[3].ToString("0.00") + ")",
+                Near(rates[0], OpCost + BaseRate * 0.7f, 0.05f) && Near(rates[1], OpCost + BaseRate * 0.7f + BeatCost, 0.05f) && Near(rates[2], OpCost + BaseRate * 0.7f + 2f * BeatCost, 0.05f) && Near(rates[3], OpCost + BaseRate * 0.7f + 3f * BeatCost, 0.05f));   // D-152: 배율 대신 1박마다 고정 비용
 
             // ----- 프레스: 기다림, 숫자로 올림, 물러남(다치지 않음), 지나감 -----
             float wait = BeatClock.PressHalfWidth;
@@ -5844,14 +5848,16 @@ namespace GameOff.EditorTools
                     b.Floors == z.floors && b.Cols == z.cols && b.Layout != null && b.LayoutKey == z.key && Near(b.TrackingRateScale, 0.7f, 0.0001f) && railsOk && b.HasRails
                     && !b.Tutorial && b.Missions.Length == 3 && AssetDatabase.LoadAssetAtPath<Dt.LevelData>(z.path).tutorialSteps.Length == 0 && !AssetDatabase.LoadAssetAtPath<Dt.LevelData>(z.path).showGuide);
                 r.Shift = true;
+                r.Run(0.6f);   // D-152: 조작 시작 비용·탐색은 빼고 잰다
+                float t0 = r.S.Tracking;
                 r.Run(1f);
-                Check("W-036 " + z.name + " Shift held for 1 s raises tracking by base rate x 0.7 (chapter 1 scale 0.7), measured " + r.S.Tracking.ToString("0.00"), Near(r.S.Tracking, BaseRate * 0.7f, 0.05f));
+                Check("W-036 " + z.name + " Shift held for 1 s raises tracking by base rate x 0.7 (chapter 1 scale 0.7), measured " + (r.S.Tracking - t0).ToString("0.00"), Near(r.S.Tracking - t0, BaseRate * 0.7f, 0.05f));
             }
             {
                 var b5 = new Rig(Old5LevelPath).S.Board;
                 var b6 = new Rig(Old6LevelPath).S.Board;
-                Check("W-036 1-4 data: missions final / terminal / TRACE limit 60 (provisional), start 2F col 0 aim A end room, exit on 3F col 3, hatch B corridor -> 1F lobby, terminal + stairs in B storehouse",
-                    b5.Missions[2].kind == Dt.MissionKind.TraceLimit && Near(b5.Missions[2].limit, 60f) && b5.StartFloor == 1 && b5.StartAim == P(1, 1)
+                Check("W-036 1-4 data: missions final / terminal / TRACE limit 35 (D-152), start 2F col 0 aim A end room, exit on 3F col 3, hatch B corridor -> 1F lobby, terminal + stairs in B storehouse",
+                    b5.Missions[2].kind == Dt.MissionKind.TraceLimit && Near(b5.Missions[2].limit, 35f) && b5.StartFloor == 1 && b5.StartAim == P(1, 1)
                     && FindObj(b5, Dt.ObjectKind.Exit, 0, 3) != null && FindObj(b5, Dt.ObjectKind.Hatch, 1, 3) != null && FindObj(b5, Dt.ObjectKind.Terminal, 2, 4) != null && FindObj(b5, Dt.ObjectKind.Stairs, 2, 4) != null
                     && b5.IsEmpty(0, 4) && b5.IsEmpty(1, 2) && b5.IsEmpty(2, 2) && !b5.IsEmpty(0, 3));
                 Check("W-036 1-5 data: missions final / terminal / UNSEEN, camera only in the 3F col 2 rail room, laser corridor 2F col 2 (whole sector) with the relay, stairs 3F col 1 (to 4F col 1), exit in the 4F col 3 rail room",
@@ -5953,7 +5959,7 @@ namespace GameOff.EditorTools
             // ----- 새 의뢰 데이터 -----
             Dt.RequestEntry e4 = d.Entry(5), e5 = d.Entry(6), e6 = d.Entry(7);
             Check("W-036 data: 1-4 id old-1-f, title DOUBLE HAUL, client ???, missions REACH THE ROOF / B CELLAR TERMINAL / TRACE <= 60, 3-line briefing and ending (W-038 dialogue draft)",
-                e4.id == "old-1-f" && e4.title == "DOUBLE HAUL" && e4.client == "???" && e4.chapter == 1 && e4.missionNames.Length == 3 && e4.missionNames[0] == "REACH THE ROOF" && e4.missionNames[1] == "PASS B CELLAR TERMINAL" && e4.missionNames[2] == "KEEP TRACE AT 60 OR LESS"
+                e4.id == "old-1-f" && e4.title == "DOUBLE HAUL" && e4.client == "???" && e4.chapter == 1 && e4.missionNames.Length == 3 && e4.missionNames[0] == "REACH THE ROOF" && e4.missionNames[1] == "PASS B CELLAR TERMINAL" && e4.missionNames[2] == "KEEP TRACE AT 35 OR LESS"
                 && e4.dialogue != null && e4.dialogue.briefing.Length == 3 && e4.dialogue.ending.Length == 3 && !e4.testEntry && e4.level != null && e4.level.buildingName == "OLD TOWN F");
             Check("W-036 data: 1-5 id old-1-g, title CAMERA SHUFFLE, client ???, missions REACH THE ROOF / STORE TERMINAL / UNSEEN, 3-line briefing and ending (W-038 dialogue draft)",
                 e5.id == "old-1-g" && e5.title == "CAMERA SHUFFLE" && e5.client == "???" && e5.chapter == 1 && e5.missionNames.Length == 3 && e5.missionNames[0] == "REACH THE ROOF" && e5.missionNames[1] == "PASS STORE TERMINAL" && e5.missionNames[2] == "STAY OFF CAMERA"
@@ -5964,7 +5970,7 @@ namespace GameOff.EditorTools
             Check("W-036 data: environment 1-4 Night/Cloudy, 1-5 Night/Fog (provisional)",
                 e4.level.timeOfDay == Dt.TimeOfDay.Night && e4.level.weather == Dt.Weather.Cloudy && e5.level.timeOfDay == Dt.TimeOfDay.Night && e5.level.weather == Dt.Weather.Fog);
             Check("W-036 Korean names: the table has 1-4/1-5 title, mission and building rows (두 번 나르기, 카메라 비켜 세우기, B동 지하 단말, 가게 단말, 구시가지 F, 구시가지 G)",
-                Loc.HasEn("DOUBLE HAUL") && Loc.HasEn("CAMERA SHUFFLE") && Loc.HasEn("PASS B CELLAR TERMINAL") && Loc.HasEn("PASS STORE TERMINAL") && Loc.HasEn("OLD TOWN F") && Loc.HasEn("OLD TOWN G") && Loc.HasEn("KEEP TRACE AT 60 OR LESS"));
+                Loc.HasEn("DOUBLE HAUL") && Loc.HasEn("CAMERA SHUFFLE") && Loc.HasEn("PASS B CELLAR TERMINAL") && Loc.HasEn("PASS STORE TERMINAL") && Loc.HasEn("OLD TOWN F") && Loc.HasEn("OLD TOWN G") && Loc.HasEn("KEEP TRACE AT 35 OR LESS"));
 
             // ----- 바탕화면: 챕터 1 목록 6개(캡처) -----
             yield return ToMain();
@@ -6331,7 +6337,7 @@ namespace GameOff.EditorTools
                 var u = new Rig(MakeLaserLevel());
                 u.Shift = true; u.S.ShiftHeld = true; u.S.TrySetPhase(1);
                 u.Run(1f);
-                Check("W-038 laser offset N: LaserOn = table[beat + N] for N 1..3; tracking while Shift + 1 is the same base rate x 0.7 x (1 + 0.25) per second (measured " + u.S.Tracking.ToString("0.00") + ")", ph && Near(u.S.Tracking, BaseRate * 0.7f * 1.25f, 0.05f));
+                Check("W-038 laser offset N: LaserOn = table[beat + N] for N 1..3; tracking for 1 s of Shift + 1 = operate + beat cost + base rate x 0.7 (D-152; measured " + u.S.Tracking.ToString("0.00") + ")", ph && Near(u.S.Tracking, OpCost + BeatCost + BaseRate * 0.7f, 0.05f));
             }
 
             // ----- 기다림: 켜져 있으면 앞 가장자리에서 기다리고, 꺼진 박에 들어가 지남(물러나지 않음), 지나가는 사건 기록 -----
@@ -6709,14 +6715,19 @@ namespace GameOff.EditorTools
 
             // ----- 추적도 초당 15 -----
             {
+                // D-152: 누르는 순간의 조작 시작 비용(+2)·탐색(0.5초)을 빼고, 그 뒤 1초 동안 오른 양만 잰다
                 var r = new Rig(Home2Path);
                 r.Shift = true;
+                r.Run(0.6f);
+                float r0 = r.S.Tracking;
                 r.Run(1f);
-                Check("W-050·D-147 tracking rate: 1 s of Shift on a scale 1.0 level raises tracking by 13 (20 -> 15 -> 13), measured " + r.S.Tracking.ToString("0.00"), Near(r.S.Tracking, 13f, 0.05f));
+                Check("W-050·D-147·D-152 tracking rate: 1 s of Shift on a scale 1.0 level raises tracking by 6 (20 -> 15 -> 13 -> 6), measured " + (r.S.Tracking - r0).ToString("0.00"), Near(r.S.Tracking - r0, 6f, 0.05f));
                 var q = new Rig(Old1LevelPath);
                 q.Shift = true;
+                q.Run(0.6f);
+                float q0 = q.S.Tracking;
                 q.Run(1f);
-                Check("W-050·D-147 tracking rate: chapter 1 (scale 0.7) 1 s = 9.1 (14 -> 10.5 -> 9.1), measured " + q.S.Tracking.ToString("0.00"), Near(q.S.Tracking, 9.1f, 0.05f));
+                Check("W-050·D-147·D-152 tracking rate: chapter 1 (scale 0.7) 1 s = 4.2 (14 -> 10.5 -> 9.1 -> 4.2), measured " + (q.S.Tracking - q0).ToString("0.00"), Near(q.S.Tracking - q0, 4.2f, 0.05f));
             }
 
             // ----- 메인 화면 움직임 -----
@@ -7875,6 +7886,7 @@ namespace GameOff.EditorTools
             yield return W052Checks();   // W-052: WASD 시점 이동, 게임오버 연출 단계화
             yield return D145Checks();   // D-145: 챕터 1부터 모든 방 조준 + Shift 탐색
             yield return D149Checks();   // D-149: 출발 카운트·방해 피드백
+            yield return D152Checks();   // D-152: 행동 비용·「+N」 알림
 
             Finish();
         }

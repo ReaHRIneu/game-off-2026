@@ -279,6 +279,9 @@ namespace GameOff.Game
         readonly List<bool> commandLogUse = new List<bool>();
         readonly List<bool> commandLogWarn = new List<bool>();   // D-149
         int seenObstruct, seenScanCancel, prevStartTick = 99;     // D-149
+        int seenSpike;               // D-152: 이미 소리를 낸 한 번에 오른 추적도 사건 수
+        /// <summary>자동 확인용(D-152): 행동 비용 알림음(U09)을 낸 횟수.</summary>
+        public int SpikeSounds { get; private set; }
         int seenUse;                 // 이미 기록에 남긴 장치 이용 사건 수(W-030 F3)
 
         const int MaxLog = 9;
@@ -968,6 +971,13 @@ namespace GameOff.Game
                 if (line.Length > 0) Log(line, false, true);
                 var k = Sim.LastObstruct;
                 if (k == GameSim.Obstruct.Door || k == GameSim.Obstruct.Laser || k == GameSim.Obstruct.Press) Sfx.Play("U04");
+            }
+            // D-152: 행동 비용으로 추적도가 한 번에 오름 -> 짧은 틱(함정·발각은 위에서 경보음). 화면 「+N」은 GameRenderer가 같은 값을 읽어 그린다
+            if (Sim.TraceSpikeSeq < seenSpike) seenSpike = 0;
+            if (Sim.TraceSpikeSeq != seenSpike)
+            {
+                seenSpike = Sim.TraceSpikeSeq;
+                if (Sim.LastSpikeCause != GameSim.TraceCause.Trap && Sim.LastSpikeCause != GameSim.TraceCause.Spotted) { Sfx.Play("U09"); SpikeSounds++; }
             }
             // D-149: 탐색 취소(함정이 아닌 것)도 빨간 줄
             if (Sim.ScanCancelSeq != seenScanCancel)

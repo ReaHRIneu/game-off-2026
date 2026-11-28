@@ -70,6 +70,7 @@ namespace GameOff.EditorTools
                 {
                     string ext = Path.GetExtension(f).ToLowerInvariant();
                     if (ext != ".png" && ext != ".json") continue;
+                    if (Path.GetFileName(f) == "lights.json") continue;   // D-151 빛 데이터는 Resources/room_lights.json으로만 쓴다(extract_lights.py가 직접 씀)
                     string rel = f.Substring(src.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                     if (SkippedTree(rel)) continue;
                     string dst = Path.Combine(dstRoot, rel);

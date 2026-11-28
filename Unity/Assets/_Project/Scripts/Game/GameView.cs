@@ -184,6 +184,11 @@ namespace GameOff.Game
         public IReadOnlyList<string> CommandLog => commandLog;
         /// <summary>명령 기록 i번째 줄이 장치 이용 사건(W-030 F3)인지. 화면이 다른 글자색으로 그린다.</summary>
         public bool CommandLogIsUse(int i) => commandLogUse[i];
+        /// <summary>D-149: 명령 기록 i번째 줄이 방해·막힘 줄(빨간 글자)인지.</summary>
+        public bool CommandLogIsWarn(int i) => commandLogWarn[i];
+        /// <summary>D-149 자동 확인용: 시작 카운트 틱·출발 소리를 낸 횟수.</summary>
+        public int StartTicks { get; private set; }
+        public int StartGoCount { get; private set; }
         /// <summary>명령 기록 i번째 줄의 화면 글자(W-034). 사건 줄은 지금 언어로 바꾸고, 입력 기록(LSHIFT·PUSH RIGHT 등)은 영문 그대로다.</summary>
         public string CommandLogText(int i) => "> " + Loc.Tr(commandLog[i].Substring(2));
 
@@ -272,6 +277,8 @@ namespace GameOff.Game
         RectInt logoRect = new RectInt(20, 18, 160, 40);
         readonly List<string> commandLog = new List<string>();
         readonly List<bool> commandLogUse = new List<bool>();
+        readonly List<bool> commandLogWarn = new List<bool>();   // D-149
+        int seenObstruct, seenScanCancel, prevStartTick = 99;     // D-149
         int seenUse;                 // 이미 기록에 남긴 장치 이용 사건 수(W-030 F3)
 
         const int MaxLog = 9;
@@ -333,7 +340,7 @@ namespace GameOff.Game
             lastPlayed = index;
             playChapter = Desk.ChapterOf(index);
             LevelData level = Desk.Entry(index).level;
-            Sim = new GameSim(settings, new Board(level)); seenTrap = 0;
+            Sim = new GameSim(settings, new Board(level)); seenTrap = 0; seenObstruct = 0; seenScanCancel = 0; prevStartTick = 99;
             Tut = level.tutorial || level.showGuide ? new Tutorial(level) : null;
             Shown.Clear();
             RestartGame();
@@ -352,7 +359,7 @@ namespace GameOff.Game
             Glitch.Cancel();
             Sim.Reset();
             seenDetect = Sim.DetectCount;
-            seenTrap = 0;
+            seenTrap = 0; seenObstruct = 0; seenScanCancel = 0; prevStartTick = 99;
             seenUse = Sim.UseSeq;
             sfxSynced = false;
             starsLeft = 0;
@@ -363,6 +370,7 @@ namespace GameOff.Game
             prevShift = false;
             commandLog.Clear();
             commandLogUse.Clear();
+            commandLogWarn.Clear();
         }
 
         // ---------- 대화(D-045, D-046) ----------
@@ -543,7 +551,7 @@ namespace GameOff.Game
         /// <summary>자동 확인용: 지정한 의뢰 데이터로 바로 시작한다(챕터 0에는 게임오버가 없어 TestRequest로 게임오버를 확인한다).</summary>
         public void DebugStartLevel(LevelData level)
         {
-            Sim = new GameSim(settings, new Board(level)); seenTrap = 0;
+            Sim = new GameSim(settings, new Board(level)); seenTrap = 0; seenObstruct = 0; seenScanCancel = 0; prevStartTick = 99;
             Tut = level.tutorial || level.showGuide ? new Tutorial(level) : null;
             Shown.Clear();
             int chapter = ChapterOfLevel(level);
@@ -931,7 +939,7 @@ namespace GameOff.Game
             {
                 // D-147: 함정 방 탐색 — 발각과 같은 경보 연출(위험 글리치 + 경보음)
                 seenTrap = Sim.TrapSeq;
-                Log("TRAP: TRACE +" + Mathf.RoundToInt(settings.trapPenalty));
+                Log("TRAP! TRACE JUMPED", false, true);   // D-149: 빨간 줄
                 Glitch.Play(Glitch.Danger, CellRect(Sim.LastTrapCell));
                 PlayAlertSound();
             }
@@ -939,9 +947,33 @@ namespace GameOff.Game
             {
                 // 발각(W-016, 02-06 §5): 위험 프리셋 글리치 1회(감시 구역 방) + 경보음 짧게 + 로그 한 줄 [제안]
                 seenDetect = Sim.DetectCount;
-                Log("CAMERA: SPOTTED");
+                Log("CAMERA: SPOTTED", false, true);   // D-149: 빨간 줄
                 Glitch.Play(Glitch.Danger, CellRect(Sim.LastDetectCell));
                 PlayAlertSound();
+            }
+            // D-149: 시작 카운트(3·2·1 틱) -> 출발(상승음 + 기록 한 줄)
+            int startTick = Mathf.CeilToInt(Sim.StartWaitLeft);
+            if (startTick != prevStartTick && Sim.Outcome == Outcome.Running)
+            {
+                if (startTick > 0) { Sfx.Play("T03"); StartTicks++; }
+                else if (prevStartTick > 0) { Sfx.Play("U05"); StartGoCount++;   // U05 상승 스윕(U02 확인음과 구분)
+                    Log("JOB START", true); }
+                prevStartTick = startTick;
+            }
+            // D-149: 대상이 막히거나 물러난 사건 -> 빨간 기록 줄(+ 막혀 멈춤은 낮은 버저). 발각·함정 줄은 위에서 남긴다
+            if (Sim.ObstructSeq != seenObstruct)
+            {
+                seenObstruct = Sim.ObstructSeq;
+                string line = GameSim.ObstructLog(Sim.LastObstruct);
+                if (line.Length > 0) Log(line, false, true);
+                var k = Sim.LastObstruct;
+                if (k == GameSim.Obstruct.Door || k == GameSim.Obstruct.Laser || k == GameSim.Obstruct.Press) Sfx.Play("U04");
+            }
+            // D-149: 탐색 취소(함정이 아닌 것)도 빨간 줄
+            if (Sim.ScanCancelSeq != seenScanCancel)
+            {
+                seenScanCancel = Sim.ScanCancelSeq;
+                if (!Sim.LastCancelTrap) Log("NO SIGNAL", false, true);
             }
             // W-030 F3: 조력자가 현실과 다른 유효 상태의 장치를 지나가거나 이용한 순간 명령 기록에 한 줄(링은 GameRenderer가 같은 값을 읽어 그린다)
             while (seenUse < Sim.UseSeq)
@@ -1045,6 +1077,7 @@ namespace GameOff.Game
             {
                 game.StartShake(Sim.Aim.y * Sim.Board.Cols + Sim.Aim.x);
                 PlayBlockSound();
+                Log("PUSH BLOCKED", false, true);   // D-149
             }
         }
 
@@ -1061,6 +1094,7 @@ namespace GameOff.Game
             {
                 game.StartShake(Sim.Aim.y * Sim.Board.Cols + Sim.Aim.x);
                 PlayBlockSound();
+                Log("BEAT BLOCKED", false, true);   // D-149
             }
         }
 
@@ -1313,11 +1347,12 @@ namespace GameOff.Game
             }
         }
 
-        void Log(string cmd, bool use = false)
+        void Log(string cmd, bool use = false, bool warn = false)
         {
             commandLog.Add("> " + cmd.ToUpperInvariant());
             commandLogUse.Add(use);
-            if (commandLog.Count > MaxLog) { commandLog.RemoveAt(0); commandLogUse.RemoveAt(0); }
+            commandLogWarn.Add(warn);
+            if (commandLog.Count > MaxLog) { commandLog.RemoveAt(0); commandLogUse.RemoveAt(0); commandLogWarn.RemoveAt(0); }
         }
 
         // ---------- 화면 ----------

@@ -819,6 +819,8 @@ namespace GameOff.Game
             if (StepRunner == 0) StepRunner = ++envStep;
             DrawRunner(sim, tx, ty);
             if (sim.AlertMarkLeft > 0f) DrawAlertMark(tx + 16, ty);   // W-016: 위험을 보고 돌아설 때·발각 때 머리 위 ! 0.5초
+            DrawObstructFlash(sim, b, cx, cy);   // D-149: 방해 원인 방 빨간 테두리 깜빡임
+            DrawWaitTag(sim, tx + 16, ty);       // D-149: 막혀 기다리는 동안 머리 위 원인 표지
 
             // 설계도 겹침(D-015): Shift를 누르는 동안 조준한 섹터 위에. 현실 그림은 아래에 그대로 보인다. 밀린 방은 현실 상태라 겹치지 않는다(W-014 R6).
             // W-028: Shift 누름은 4px 옆(+x)에서 들어오고, 뗌은 반대쪽(-x)으로 밀리며 2틱 더 그려진 뒤 사라진다
@@ -837,7 +839,8 @@ namespace GameOff.Game
             }
             DrawScan(sim, b, cx, cy, cux, cuy);   // D-145: 탐색 중 훑는 선·진행 막대, 탐색한 방 표시
             if (sim.ShiftHeld && sim.Outcome == Outcome.Running && b.HasClocks && b.HasClock(aim.y, aim.x) && !sim.Pushed) DrawPhasePreview(sim, ax - cx + VX, ay - cy + VY, b);   // W-035: 설계도 미리보기 +1·+2·+3박
-            DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
+            DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));
+            DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
             DrawChecks(sim, b, cx, cy, tx, ty);
             DrawFailRect(v, sim, b, cx, cy);
             if (b.HasClocks) DrawBeatBar(sim);   // W-035: 4칸 박자 표시
@@ -1731,6 +1734,84 @@ namespace GameOff.Game
             TraceMeterFill = fill;
         }
 
+        // ---------- D-149 시작·방해 피드백 ----------
+
+        GameSim obSim;
+        int obSeen;
+        float obStart = -999f;
+        Vector2Int obCell;
+        float goStart = -999f, prevStartLeft = -1f;
+        public const float ObstructFlashSeconds = 0.6f, GoSeconds = 0.8f;
+        /// <summary>자동 확인용: 이번 프레임에 그린 것.</summary>
+        public bool StartCountDrawn { get; private set; }
+        public bool GoDrawn { get; private set; }
+        public bool ObstructFlashDrawn { get; private set; }
+        public string WaitTagText { get; private set; }
+
+        /// <summary>방해 사건이 생기면 원인 칸(지금 칸 기준)에 빨간 2px 테두리를 0.6초 동안 0.1초 간격으로 깜빡인다.</summary>
+        void DrawObstructFlash(GameSim sim, Board b, int cx, int cy)
+        {
+            ObstructFlashDrawn = false;
+            if (obSim != sim) { obSim = sim; obSeen = sim.ObstructSeq; obStart = -999f; }
+            if (sim.ObstructSeq < obSeen) obSeen = sim.ObstructSeq;   // 다시 시작
+            if (sim.ObstructSeq != obSeen) { obSeen = sim.ObstructSeq; obStart = frameNow; obCell = sim.LastObstructCell; }
+            float t = frameNow - obStart;
+            if (t < 0f || t >= ObstructFlashSeconds || Mathf.FloorToInt(t / 0.1f) % 2 == 1) return;
+            int x = VX + b.SectorLeft(obCell.x) - cx, y = VY + b.SectorTop(obCell.y) - cy;
+            cv.Box(x, y, x + b.SectorW - 1, y + b.SectorH - 1, Rd);
+            cv.Box(x + 1, y + 1, x + b.SectorW - 2, y + b.SectorH - 2, Rd);
+            ObstructFlashDrawn = true;
+        }
+
+        /// <summary>대상이 문·레이저·프레스에 막혀 기다리는 동안 머리 위에 빨간 표지(원인 이름).</summary>
+        void DrawWaitTag(GameSim sim, int cx, int top)
+        {
+            WaitTagText = null;
+            if (!sim.TargetWaiting || sim.Outcome != Outcome.Running || sim.StartWaitLeft > 0f) return;
+            // 키를 Loc.T 호출 안에 글자 그대로 적는다(W-034 미사용 문구 검사)
+            string text = sim.WaitCause == GameSim.Obstruct.Door ? Loc.T("marker.wait_door")
+                : sim.WaitCause == GameSim.Obstruct.Laser ? Loc.T("marker.wait_laser")
+                : sim.WaitCause == GameSim.Obstruct.Press ? Loc.T("marker.wait_press") : null;
+            if (text == null) return;
+            int w = PixelCanvas.TextWidth(text) + 6, h = Fx.MarkerHeightPx;
+            int x = Mathf.Clamp(cx - w / 2, VX + 1, VX + VW - w - 1), y = Mathf.Max(VY + 1, top - h - 2);
+            cv.Fill(x, y, w, h, K);
+            cv.Box(x, y, x + w - 1, y + h - 1, Rd);
+            cv.Text(x + 3, y + 2, text, Wh);
+            WaitTagText = text;
+        }
+
+        /// <summary>의뢰 시작 뒤 대상이 출발할 때까지 장면 가운데 위쪽에 안내 + 큰 숫자(3·2·1), 출발 순간 「출발!」 0.8초.</summary>
+        void DrawStartCount(GameSim sim)
+        {
+            StartCountDrawn = GoDrawn = false;
+            float left = sim.StartWaitLeft;
+            if (prevStartLeft > 0f && left <= 0f) goStart = frameNow;
+            if (left > prevStartLeft + 0.01f) goStart = -999f;   // 다시 시작
+            prevStartLeft = left;
+            if (sim.Outcome != Outcome.Running) return;
+            int mx = VX + VW / 2, top = VY + 30;
+            if (left > 0f)
+            {
+                string label = Loc.T("game.start_in"), num = Mathf.CeilToInt(left).ToString();
+                int w = Mathf.Max(PixelCanvas.TextWidth(label), PixelCanvas.TextWidth(num, 3)) + 16;
+                cv.Fill(mx - w / 2, top, w, 42, K);
+                cv.Box(mx - w / 2, top, mx - w / 2 + w - 1, top + 41, Cy);
+                cv.Text(mx - PixelCanvas.TextWidth(label) / 2, top + 5, label, Cy);
+                cv.Text(mx - PixelCanvas.TextWidth(num, 3) / 2, top + 17, num, Wh, 3);
+                StartCountDrawn = true;
+            }
+            else if (frameNow - goStart < GoSeconds)
+            {
+                string go = Loc.T("game.go");
+                int w = PixelCanvas.TextWidth(go, 3) + 16;
+                cv.Fill(mx - w / 2, top + 6, w, 32, K);
+                cv.Box(mx - w / 2, top + 6, mx - w / 2 + w - 1, top + 37, Gn);
+                cv.Text(mx - PixelCanvas.TextWidth(go, 3) / 2, top + 12, go, Gn, 3);
+                GoDrawn = true;
+            }
+        }
+
         /// <summary>체크 상자(9x9) 위에 빨간 X를 코드로 그린다(팔레트 R).</summary>
         void DrawRedX(int x, int y)
         {
@@ -1889,7 +1970,7 @@ namespace GameOff.Game
             for (int i = start; i < log.Count; i++)
             {
                 string shown = v.CommandLogText(i);
-                cv.Text(lx, 325, shown, v.CommandLogIsUse(i) ? Wh : Gn);
+                cv.Text(lx, 325, shown, v.CommandLogIsWarn(i) ? Rd : (v.CommandLogIsUse(i) ? Wh : Gn));   // D-149: 방해·막힘 줄은 빨강
                 lx += PixelCanvas.TextWidth(shown) + 19;
             }
         }

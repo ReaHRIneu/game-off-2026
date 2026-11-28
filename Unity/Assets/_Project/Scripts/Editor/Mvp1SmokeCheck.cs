@@ -4953,6 +4953,9 @@ namespace GameOff.EditorTools
             }
             foreach (UseKind k in Enum.GetValues(typeof(UseKind))) A(Fx.UseText(k));
             A("CAMERA: SPOTTED");
+            // D-149: 방해·시작 기록 줄
+            foreach (string t in new[] { "TRAP! TRACE JUMPED", "JOB START", "PUSH BLOCKED", "BEAT BLOCKED", "NO SIGNAL" }) A(t);
+            foreach (var k in GameSim.LoggedObstructs) A(GameSim.ObstructLog(k));
             return set;
         }
 
@@ -7194,6 +7197,41 @@ namespace GameOff.EditorTools
             yield return Frames(2);
         }
 
+        /// <summary>D-149: 출발 카운트(3·2·1 -> 출발!)와 방해 피드백(원인 칸 빨간 테두리·대기 표지·빨간 기록 줄·버저).</summary>
+        static IEnumerator D149Checks()
+        {
+            // 시뮬레이션: 닫힌 문 D1 앞에서 멈추면 방해 사건 1번(원인 = 문)
+            var r = new Rig();
+            r.Until(() => r.S.TargetWaiting, 30f);
+            Check("D-149 sim: waiting at the closed door D1 records one obstruction (Door, at the door's cell)",
+                r.S.ObstructSeq == 1 && r.S.LastObstruct == GameSim.Obstruct.Door && r.S.WaitCause == GameSim.Obstruct.Door && r.S.LastObstructCell.y == r.S.TargetFloor);
+            r.Run(2f);
+            Check("D-149 sim: staying at the door does not repeat the event", r.S.ObstructSeq == 1);
+
+            // 화면
+            GameRenderer rd = view.Renderer;
+            shift = false;
+            SetActiveRequest(0);
+            view.DebugStartLevel(LoadLevel("TestRequest.asset"));
+            int ticks0 = view.StartTicks, go0 = view.StartGoCount;
+            yield return Frames(3);
+            Check("D-149 start: countdown box drawn while the runner waits to start (tick sound played)", rd.StartCountDrawn && view.StartTicks > ticks0 && Sim.StartWaitLeft > 0f);
+            CaptureW30("d149-01-start-count");
+            yield return WaitUntil(() => rd.GoDrawn, "D-149 GO shown", 3000);   // 시작 대기 3초(Editor 프레임이 빨라 프레임 수로 넉넉히)
+            Check("D-149 start: GO! shown at the moment the runner starts, rising sound, log '> JOB START'", rd.GoDrawn && view.StartGoCount == go0 + 1 && LogHas("> JOB START") && Sim.StartWaitLeft <= 0f);
+            CaptureW30("d149-02-go");
+            yield return WaitUntil(() => Sim.TargetWaiting, "D-149 runner stops at the door", 1200);
+            yield return Frames(2);
+            int last = view.CommandLog.Count - 1;
+            Check("D-149 blocked: red log line '> DASH: STOPPED AT A CLOSED DOOR', wait tag over the runner, red outline on the door's room",
+                last >= 0 && view.CommandLog[last] == "> DASH: STOPPED AT A CLOSED DOOR" && view.CommandLogIsWarn(last)
+                && rd.WaitTagText == Loc.T("marker.wait_door") && rd.ObstructFlashDrawn);
+            CaptureW30("d149-03-blocked");
+            double tFlash = Now;
+            while (Now - tFlash < 0.8) yield return null;   // 시간 기준(Editor 프레임 속도와 무관)
+            Check("D-149 blocked: the outline flash ends after 0.6 s, the wait tag stays while waiting", !rd.ObstructFlashDrawn && rd.WaitTagText == Loc.T("marker.wait_door"));
+        }
+
         /// <summary>조준을 (col, floor) 방까지 MoveAim으로 옮긴다(탐색 규칙이면 모든 방에 멈추므로 한 칸씩 간다).</summary>
         static IEnumerator AimTo(int col, int floor)
         {
@@ -7814,6 +7852,7 @@ namespace GameOff.EditorTools
             yield return W050Checks();   // W-050: 초상·메인 화면 움직임, 추적도 초당 15
             yield return W052Checks();   // W-052: WASD 시점 이동, 게임오버 연출 단계화
             yield return D145Checks();   // D-145: 챕터 1부터 모든 방 조준 + Shift 탐색
+            yield return D149Checks();   // D-149: 출발 카운트·방해 피드백
 
             Finish();
         }

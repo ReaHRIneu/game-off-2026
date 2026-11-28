@@ -125,6 +125,11 @@ marker.moved,MOVED,이동
 marker.no_effect,NO EFFECT,효과 없음
 marker.no_signal,NO SIGNAL,신호 없음
 marker.trap,TRAP!,함정!
+marker.wait_door,WAIT: DOOR,대기: 문
+marker.wait_laser,WAIT: LASER,대기: 레이저
+marker.wait_press,WAIT: PRESS,대기: 프레스
+game.start_in,DASH MOVES IN,대시 출발까지
+game.go,GO!,출발!
 marker.rail_hint,PRESS ← ↑ → ↓,← ↑ → ↓ 누르기
 tut.trace_max,TRACE MAX - SANDBOX ONLY.,추적도 최대 - 연습 전용.
 tut.fail_notice,THEY REACHED YOU. TRY AGAIN.,침입자가 방까지 왔다. 다시.
@@ -140,6 +145,17 @@ d.use.room_bridged,ROOM BRIDGED,방으로 건넘
 d.use.carried,CARRIED,방째 이동
 d.use.press_passed,PRESS PASSED,프레스 통과
 d.log.camera_spotted,CAMERA: SPOTTED,카메라: 발각
+d.log.trap,TRAP! TRACE JUMPED,함정! 추적도 급상승
+d.log.job_start,JOB START,작업 시작
+d.log.push_blocked,PUSH BLOCKED,밀기 막힘
+d.log.beat_blocked,BEAT BLOCKED,박자 조작 막힘
+d.log.no_signal,NO SIGNAL,신호 없음
+d.log.wait_door,DASH: STOPPED AT A CLOSED DOOR,대시: 닫힌 문에 막혀 멈춤
+d.log.wait_laser,DASH: STOPPED AT A LASER,대시: 레이저에 막혀 멈춤
+d.log.wait_press,DASH: STOPPED AT A PRESS,대시: 프레스에 막혀 멈춤
+d.log.camera_turn,"DASH: SAW A CAMERA, TURNED BACK",대시: 카메라를 보고 돌아섬
+d.log.back_press,DASH: BACKED OFF FROM A PRESS,대시: 프레스를 피해 물러남
+d.log.back_laser,DASH: BACKED OFF FROM A LASER,대시: 레이저를 피해 물러남
 d.client.home_system,HOME SYSTEM,집 시스템
 d.title.home-0-1,NIGHT INTRUDER,한밤의 침입자
 d.title.home-0-2,LOCKDOWN,봉쇄

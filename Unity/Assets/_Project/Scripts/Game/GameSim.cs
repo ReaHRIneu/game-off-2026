@@ -161,6 +161,7 @@ namespace GameOff.Game
                 Tracking = Mathf.Min(s.trackingMax, Tracking + s.trapPenalty);
                 LastTrapCell = new Vector2Int(c, f);
                 TrapSeq++;
+                NoteObstruct(Obstruct.Trap, cellOf[scanRoom] / Board.Cols, cellOf[scanRoom] % Board.Cols);   // D-149
                 CheckTraceLimits();
             }
             Scan = ScanPhase.Canceled;
@@ -172,6 +173,48 @@ namespace GameOff.Game
 
         /// <summary>추적도가 최대치에 닿아 있는가.</summary>
         public bool TraceMaxed => Tracking >= s.trackingMax;
+
+        // ---------- D-149 시작·방해 피드백 ----------
+
+        /// <summary>의뢰 시작 뒤 대상이 걷기 시작할 때까지 남은 시간(초). 0이면 이미 출발.</summary>
+        public float StartWaitLeft => startWait;
+        public float StartDelay => s.startDelaySeconds;
+
+        /// <summary>대상이 무엇에 막혔거나 물러났는가(D-149).</summary>
+        public enum Obstruct { None, Door, Laser, Press, Camera, BackPress, BackLaser, Spotted, Trap }
+        /// <summary>방해 사건 횟수. 늘어나면 화면이 원인 방을 빨갛게 깜빡이고 기록 줄에 빨간 줄을 남긴다.</summary>
+        public int ObstructSeq { get; private set; }
+        public Obstruct LastObstruct { get; private set; }
+        /// <summary>원인이 된 칸(x = 열, y = 층, 지금 칸 기준).</summary>
+        public Vector2Int LastObstructCell { get; private set; }
+        /// <summary>지금 기다리게 만든 원인(TargetWaiting일 때만 뜻이 있음).</summary>
+        public Obstruct WaitCause { get; private set; }
+        public Vector2Int WaitCell { get; private set; }
+
+        void NoteObstruct(Obstruct k, int floor, int col)
+        {
+            ObstructSeq++;
+            LastObstruct = k;
+            LastObstructCell = new Vector2Int(Mathf.Clamp(col, 0, Board.Cols - 1), floor);
+        }
+
+        int ColOfX(float x) => Mathf.Clamp(Mathf.FloorToInt(x / Board.SectorW), 0, Board.Cols - 1);
+
+        /// <summary>방해 사건의 기록 줄(영문 원문, 문구 표 d.log.*로 번역).</summary>
+        public static string ObstructLog(Obstruct k)
+        {
+            switch (k)
+            {
+                case Obstruct.Door: return "DASH: STOPPED AT A CLOSED DOOR";
+                case Obstruct.Laser: return "DASH: STOPPED AT A LASER";
+                case Obstruct.Press: return "DASH: STOPPED AT A PRESS";
+                case Obstruct.Camera: return "DASH: SAW A CAMERA, TURNED BACK";
+                case Obstruct.BackPress: return "DASH: BACKED OFF FROM A PRESS";
+                case Obstruct.BackLaser: return "DASH: BACKED OFF FROM A LASER";
+                default: return "";
+            }
+        }
+        public static readonly Obstruct[] LoggedObstructs = { Obstruct.Door, Obstruct.Laser, Obstruct.Press, Obstruct.Camera, Obstruct.BackPress, Obstruct.BackLaser };
 
         /// <summary>카메라 왼쪽 위(맵 px, 정수). 조준한 섹터를 따라간다.</summary>
         public int CamX => Mathf.RoundToInt(camX + panX);
@@ -283,6 +326,7 @@ namespace GameOff.Game
                 TargetWaiting = false;
                 RetreatSeq++;
                 LastRetreatCell = CellOf(o.Floor, o.Col);
+                NoteObstruct(Obstruct.BackPress, EffFloor(o), ColOfX(EffX(o)));   // D-149
             }
         }
 
@@ -303,6 +347,7 @@ namespace GameOff.Game
             TargetWaiting = false;
             RetreatSeq++;
             LastRetreatCell = new Vector2Int(c, TargetFloor);
+            NoteObstruct(Obstruct.BackLaser, TargetFloor, c);   // D-149
         }
 
         /// <summary>이동 뒤: 지금 있는 칸이 주기 레이저 방이면 들어온 방향을 기억한다(층 이동·방에 실려 옴은 방향 없음 = 물러나지 않음).</summary>
@@ -437,6 +482,7 @@ namespace GameOff.Game
             trkCell = -1;
             AlertMarkLeft = 0f;
             LastDetectCell = default;
+            ObstructSeq = 0; LastObstruct = Obstruct.None; LastObstructCell = default; WaitCause = Obstruct.None; WaitCell = default;
             for (int i = 0; i < camCooldown.Length; i++) camCooldown[i] = 0f;
             TargetShiftDX = TargetShiftDY = 0;
             ResetSeq++;
@@ -619,7 +665,9 @@ namespace GameOff.Game
             ReactToDanger();
             ReactToPress();
             ReactToLaser();
+            bool waited0 = TargetWaiting;
             if (rest > 0f && startWait <= 0f) { MoveTarget(rest); TargetMoving = Outcome == Outcome.Running && !TargetWaiting; }
+            if (TargetWaiting && !waited0) NoteObstruct(WaitCause, WaitCell.y, WaitCell.x);   // D-149: 막혀서 멈추기 시작한 순간 한 번
             TrackUses(useX0, useFloor0);   // W-030: 읽기만 한다
             TrackPress(useX0, useFloor0);  // W-035: 읽기만 한다
             TrackLaser(useX0, useFloor0);  // W-038: 들어온 방향 기억(물러남 판정용)
@@ -648,6 +696,8 @@ namespace GameOff.Game
                 float prev = TargetX;
                 float stop = prev + dir * dist;
                 bool wall = false, held = false;
+                Obstruct cause = Obstruct.None;
+                int causeCol = 0;
 
                 // 끝 벽: 지금 칸에서 앞으로 방이 이어지는 만큼 간 뒤 첫 빈 칸·맵 밖의 경계(W-014 R1)
                 float wallLimit = WallLimit(prev, dir);
@@ -658,7 +708,7 @@ namespace GameOff.Game
                 {
                     if (o.Def.kind != ObjectKind.Door || EffFloor(o) != TargetFloor || ObjectOn(o)) continue;
                     float p = EffX(o) - dir * Board.BodyHalf;
-                    if (Crosses(prev, stop, p, dir, true)) { stop = p; wall = false; held = true; }
+                    if (Crosses(prev, stop, p, dir, true)) { stop = p; wall = false; held = true; cause = Obstruct.Door; causeCol = ColOfX(EffX(o)); }
                 }
                 // 들어갈 칸의 차단막(방 정체 기준 상태, 칸 기준 위치)
                 for (int c = 0; c < Board.Cols; c++)
@@ -669,7 +719,7 @@ namespace GameOff.Game
                     if (!Board.IsWhole(idF, idC) || !SectorBlocked(idF, idC)) continue;
                     float edge = dir > 0 ? Board.SectorLeft(c) : Board.SectorLeft(c + 1);
                     float p = edge - dir * Board.BodyHalf;
-                    if (Crosses(prev, stop, p, dir, true)) { stop = p; wall = false; held = true; }
+                    if (Crosses(prev, stop, p, dir, true)) { stop = p; wall = false; held = true; cause = Obstruct.Laser; causeCol = c; }
                 }
 
                 // 내려온 프레스(W-035): 폭 앞 대기선에서 기다린다(문과 같은 규칙). 이미 아래(폭 안)에 있으면 ReactToPress가 돌아서게 하므로 막지 않는다
@@ -682,9 +732,9 @@ namespace GameOff.Game
                     float pp = dir > 0 ? pl - Board.BodyHalf : pr + Board.BodyHalf;
                     if (dir > 0 ? prev <= pp : prev >= pp)
                     {
-                        if (Crosses(prev, stop, pp, dir, true) && (dir > 0 ? pp < stop : pp > stop)) { stop = pp; wall = false; held = true; }
+                        if (Crosses(prev, stop, pp, dir, true) && (dir > 0 ? pp < stop : pp > stop)) { stop = pp; wall = false; held = true; cause = Obstruct.Press; causeCol = ColOfX(pc); }
                     }
-                    else if (dir > 0 ? prev <= pl : prev >= pr) { stop = prev; wall = false; held = true; }   // 대기선과 프레스 사이에 이미 와 있음: 더 들어가지 않고 기다린다
+                    else if (dir > 0 ? prev <= pl : prev >= pr) { stop = prev; wall = false; held = true; cause = Obstruct.Press; causeCol = ColOfX(pc); }   // 대기선과 프레스 사이에 이미 와 있음: 더 들어가지 않고 기다린다
                 }
 
                 // 지나가는 오브젝트(이동 구간 안, 가까운 순)
@@ -708,7 +758,7 @@ namespace GameOff.Game
 
                 dist -= Mathf.Abs(stop - prev);
                 TargetX = stop;
-                if (held) { TargetWaiting = true; return; }
+                if (held) { TargetWaiting = true; WaitCause = cause; WaitCell = new Vector2Int(causeCol, TargetFloor); return; }
                 if (wall) TargetFacingRight = !TargetFacingRight;   // 끝 벽에 닿으면 돌아섬
                 else return;
             }
@@ -787,6 +837,7 @@ namespace GameOff.Game
                 TargetWaiting = false;
                 AlertSeq++;
                 AlertMarkLeft = s.alertMarkSeconds;
+                NoteObstruct(Obstruct.Camera, EffFloor(cam), ColOfX(EffX(cam)));   // D-149
                 return;
             }
         }
@@ -844,6 +895,7 @@ namespace GameOff.Game
                 Tracking = Mathf.Min(s.trackingMax, Tracking + DetectTrackingOf(cam));
                 DetectCount++;
                 LastDetectCell = new Vector2Int(Mathf.RoundToInt(left) / Board.SectorW, zf);
+                NoteObstruct(Obstruct.Spotted, zf, LastDetectCell.x);   // D-149: 기록 줄은 GameView의 발각 처리가 남긴다
                 for (int k = 0; k < Board.Missions.Length; k++)
                     if (Board.Missions[k].kind == MissionKind.Unseen && !missionDone[k]) missionFailed[k] = true;
                 TargetFacingRight = !TargetFacingRight;

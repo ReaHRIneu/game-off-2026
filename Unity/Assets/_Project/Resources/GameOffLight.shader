@@ -83,11 +83,16 @@ Shader "GameOff/Light"
             sampler2D _MainTex;
             sampler2D _LightTex;
 
+            // 4x4 순서 디더 값(0, 8, 2, 10 / 12, 4, 14, 6 / 3, 11, 1, 9 / 15, 7, 13, 5)을 표 없이 계산한다.
+            // Web(WebGL2)에서 지역 배열 표가 0으로 읽혀 방 전체가 어둠 점·빛 색으로 덮이던 문제 수정(T-094).
+            // 값 = (x^y의 1비트) x 8 + (y의 1비트) x 4 + (x^y의 2비트) x 2 + (y의 2비트)
             float Bayer4(float2 c)
             {
-                int x = (int)fmod(c.x, 4.0), y = (int)fmod(c.y, 4.0);
-                int m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-                return (m[y * 4 + x] + 0.5) / 16.0;
+                float2 q = fmod(c, 4.0);
+                float x0 = fmod(q.x, 2.0), x1 = floor(q.x * 0.5);
+                float y0 = fmod(q.y, 2.0), y1 = floor(q.y * 0.5);
+                float v = abs(x0 - y0) * 8.0 + y0 * 4.0 + abs(x1 - y1) * 2.0 + y1;
+                return (v + 0.5) / 16.0;
             }
 
             float4 frag(v2f_img i) : SV_Target

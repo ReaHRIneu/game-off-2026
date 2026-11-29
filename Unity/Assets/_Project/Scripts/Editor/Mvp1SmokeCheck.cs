@@ -68,6 +68,7 @@ namespace GameOff.EditorTools
                 deadline = EditorApplication.timeSinceStartup + 1800;
                 GameInput.Override = Provide;
                 GameSim.DebugLegacyRules = true;   // D-145: 이전 검사는 이전 규칙(조작 가능한 방만 조준, 탐색 없음)으로. 새 규칙은 D145Checks
+                d153BriefingChecked = false;   // 같은 Editor 세션에서 다시 돌려도 대화 중 카운트 검사를 한 번 하도록
                 EditorApplication.update += Watchdog;
                 ForceInputFocus(true);
             }

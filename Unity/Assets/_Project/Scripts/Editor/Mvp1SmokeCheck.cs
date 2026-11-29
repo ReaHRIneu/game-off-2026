@@ -7260,8 +7260,8 @@ namespace GameOff.EditorTools
             int lf0 = rd.EngineLightFrames;
             double tl = Now; while (Now - tl < 0.3) yield return null;   // 시간 기준(화면이 실제로 다시 그려지도록)
             foreach (string k in view.Canvas.DrawnKeys) if (k.Contains("/L3_light_") || k.Contains("/L3_dark")) hasBakedKey = true;
-            Check("D-151 engine lighting: shader supported, light data for 33 rooms, lights applied every frame, no baked light/dark pictures drawn (lights " + view.Canvas.LastLightCount + ", rooms " + view.Canvas.LastLightRooms + ", frames +" + (rd.EngineLightFrames - lf0) + ", supported " + view.Canvas.LightingSupported + ", data " + RoomLights.RoomCount + ", baked " + hasBakedKey + ")",
-                view.Canvas.LightingSupported && RoomLights.RoomCount == 33 && rd.EngineLightFrames > lf0 && view.Canvas.LastLightCount > 0 && view.Canvas.LastLightRooms > 0 && !hasBakedKey);
+            Check("D-151 engine lighting: shader supported, light data for 42 rooms (2026-11-29: +9 variant/new rooms), lights applied every frame, no baked light/dark pictures drawn (lights " + view.Canvas.LastLightCount + ", rooms " + view.Canvas.LastLightRooms + ", frames +" + (rd.EngineLightFrames - lf0) + ", supported " + view.Canvas.LightingSupported + ", data " + RoomLights.RoomCount + ", baked " + hasBakedKey + ")",
+                view.Canvas.LightingSupported && RoomLights.RoomCount == 42 && rd.EngineLightFrames > lf0 && view.Canvas.LastLightCount > 0 && view.Canvas.LastLightRooms > 0 && !hasBakedKey);
             GameRenderer.EngineLighting = false;
             view.Canvas.DrawnKeys.Clear();
             int lf1 = rd.EngineLightFrames;

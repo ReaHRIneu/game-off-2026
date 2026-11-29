@@ -70,14 +70,14 @@
    "dark": "rooms128/ot_stairwell/L3_dark",
    "windows": []
   },
-  "ot_corridor": {
-   "L1": "rooms128/ot_corridor/L1_shell",
-   "L2": "rooms128/ot_corridor/L2_props",
+  "ot_corridor_c": {
+   "L1": "rooms128/ot_corridor_c/L1_shell",
+   "L2": "rooms128/ot_corridor_c/L2_props",
    "L3": {
-    "fluorescent_a_on": "rooms128/ot_corridor/L3_light_fluorescent_a_on",
-    "fluorescent_b_on": "rooms128/ot_corridor/L3_light_fluorescent_b_on"
+    "fluorescent_a_on": "rooms128/ot_corridor_c/L3_light_fluorescent_a_on",
+    "fluorescent_b_on": "rooms128/ot_corridor_c/L3_light_fluorescent_b_on"
    },
-   "dark": "rooms128/ot_corridor/L3_dark",
+   "dark": "rooms128/ot_corridor_c/L3_dark",
    "windows": []
   },
   "ot_lasercorr": {
@@ -90,13 +90,13 @@
    "dark": "rooms128/ot_lasercorr/L3_dark",
    "windows": []
   },
-  "ot_shop": {
-   "L1": "rooms128/ot_shop/L1_shell",
-   "L2": "rooms128/ot_shop/L2_props",
+  "ot_shop_b": {
+   "L1": "rooms128/ot_shop_b/L1_shell",
+   "L2": "rooms128/ot_shop_b/L2_props",
    "L3": {
-    "sign_on": "rooms128/ot_shop/L3_light_sign_on"
+    "sign_on": "rooms128/ot_shop_b/L3_light_sign_on"
    },
-   "dark": "rooms128/ot_shop/L3_dark",
+   "dark": "rooms128/ot_shop_b/L3_dark",
    "windows": [
     [
      404,
@@ -122,13 +122,13 @@
     ]
    ]
   },
-  "ot_storage": {
-   "L1": "rooms128/ot_storage/L1_shell",
-   "L2": "rooms128/ot_storage/L2_props",
+  "ot_storage_c": {
+   "L1": "rooms128/ot_storage_c/L1_shell",
+   "L2": "rooms128/ot_storage_c/L2_props",
    "L3": {
-    "bulb_on": "rooms128/ot_storage/L3_light_bulb_on"
+    "bulb_on": "rooms128/ot_storage_c/L3_light_bulb_on"
    },
-   "dark": "rooms128/ot_storage/L3_dark",
+   "dark": "rooms128/ot_storage_c/L3_dark",
    "windows": []
   }
  },
@@ -162,7 +162,7 @@
   {
    "floor": 1,
    "col": 2,
-   "room": "ot_corridor",
+   "room": "ot_corridor_c",
    "lights": {
     "fluorescent_a_on": "on",
     "fluorescent_b_on": "on"
@@ -189,7 +189,7 @@
   {
    "floor": 2,
    "col": 0,
-   "room": "ot_shop",
+   "room": "ot_shop_b",
    "lights": {
     "sign_on": "on"
    }
@@ -205,7 +205,7 @@
   {
    "floor": 2,
    "col": 3,
-   "room": "ot_storage",
+   "room": "ot_storage_c",
    "lights": {
     "bulb_on": "on"
    }

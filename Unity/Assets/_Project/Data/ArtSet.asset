@@ -2797,6 +2797,66 @@ MonoBehaviour:
     fps: 0
     holds: 
     loop: 0
+  - key: rooms128/ot_corridor_c/L1_shell
+    texture: {fileID: 2800000, guid: b1fedcbf848870841b18fd26b918e7f2, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_corridor_c/L2_props
+    texture: {fileID: 2800000, guid: 30ad214722b18c0449a0f4748bb9c07f, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_corridor_c/L3_dark
+    texture: {fileID: 2800000, guid: 5be7078aa7759e84a82ae02fcf084f89, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_corridor_c/L3_light_fluorescent_a_on
+    texture: {fileID: 2800000, guid: 4fb42a81c3b33274b9d43ab17f16d246, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_corridor_c/L3_light_fluorescent_b_on
+    texture: {fileID: 2800000, guid: a1f902b99e18546498027578d98b3e9e, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
   - key: rooms128/ot_endroom/L1_shell
     texture: {fileID: 2800000, guid: 422b9ae0da0dbbc4fa51d25d4ae83994, type: 3}
     nl: 0
@@ -2905,6 +2965,66 @@ MonoBehaviour:
     fps: 0
     holds: 
     loop: 0
+  - key: rooms128/ot_laundry/L1_shell
+    texture: {fileID: 2800000, guid: 1873db11bd83d3b4fa05b458b6b04b7d, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_laundry/L2_props
+    texture: {fileID: 2800000, guid: bf15d5a3b2d37754ab8257a6cfec1877, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_laundry/L3_dark
+    texture: {fileID: 2800000, guid: 6e30b8207505989438f36de2d2a03899, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_laundry/L3_light_fluorescent_a_on
+    texture: {fileID: 2800000, guid: 6d42451b6aa6f5c4a83bbabc2ad0361f, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_laundry/L3_light_fluorescent_b_on
+    texture: {fileID: 2800000, guid: 58e5b8799bb7c07479527bbd2dc44a6a, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
   - key: rooms128/ot_lobby/L1_shell
     texture: {fileID: 2800000, guid: e6620d724d4b9e5498d637ab68524abb, type: 3}
     nl: 0
@@ -2977,6 +3097,150 @@ MonoBehaviour:
     fps: 0
     holds: 
     loop: 0
+  - key: rooms128/ot_lobby_b/L1_shell
+    texture: {fileID: 2800000, guid: d0f0d832ea29b464982c64f8822dae5c, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_lobby_b/L2_props
+    texture: {fileID: 2800000, guid: 784cf54f6b375de4683713441e475f17, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_lobby_b/L3_dark
+    texture: {fileID: 2800000, guid: 02feb2448fbad9240a2883a139911421, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_lobby_b/L3_light_ceiling_a_on
+    texture: {fileID: 2800000, guid: 9fa01583cf289d4429c8c98ac9b84101, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_lobby_b/L3_light_ceiling_b_on
+    texture: {fileID: 2800000, guid: c5bc1ac223ec4f44a9d38e1b94b969a8, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_lobby_b/L3_light_desk_screen_on
+    texture: {fileID: 2800000, guid: 4c3b34acc09b57348a160fbc9d4db026, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L1_shell
+    texture: {fileID: 2800000, guid: 14afe88380c428b4da864e75b077fde5, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L2_props
+    texture: {fileID: 2800000, guid: 7f9d334274cc06d47951823e0bf83c19, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L3_dark
+    texture: {fileID: 2800000, guid: 5d9e27a782bea5b45a44af61a2c9a8d8, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L3_light_ceiling_a_on
+    texture: {fileID: 2800000, guid: 3598ed5331bab1844b45b97349e00ed1, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L3_light_ceiling_b_on
+    texture: {fileID: 2800000, guid: 762605cf89bd6a444b20bb3e1156565f, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_office/L3_light_desk_screen_on
+    texture: {fileID: 2800000, guid: d4e433e2711fe0045bdd39323b3adb1b, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
   - key: rooms128/ot_rental/L1_shell
     texture: {fileID: 2800000, guid: 78be51cabe49eea4e9bec31c5b67d7d0, type: 3}
     nl: 0
@@ -3027,6 +3291,66 @@ MonoBehaviour:
     loop: 0
   - key: rooms128/ot_rental/L3_light_tv_on
     texture: {fileID: 2800000, guid: 568fe61368b55464694a648f9773d522, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_rental_b/L1_shell
+    texture: {fileID: 2800000, guid: 590e8faed48f1ec4f83b58b7d1ade3b5, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_rental_b/L2_props
+    texture: {fileID: 2800000, guid: b78ac87fa25bf854c972df29afdf4298, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_rental_b/L3_dark
+    texture: {fileID: 2800000, guid: 11cfc0cbd7a07fb4aa2e4e44df428abd, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_rental_b/L3_light_bulb_on
+    texture: {fileID: 2800000, guid: c89ef1343bb427c4d840939ac1fd527d, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_rental_b/L3_light_tv_on
+    texture: {fileID: 2800000, guid: 658314cbfca71e84e83a6093665e09dd, type: 3}
     nl: 0
     nt: 0
     nr: 0
@@ -3183,6 +3507,54 @@ MonoBehaviour:
     loop: 0
   - key: rooms128/ot_shop/L3_light_sign_on
     texture: {fileID: 2800000, guid: 7fab3e2b187e49248a66659e9261762e, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_shop_b/L1_shell
+    texture: {fileID: 2800000, guid: ed36d43d550bdb045bc265a638535e7c, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_shop_b/L2_props
+    texture: {fileID: 2800000, guid: 47499967942e9004cb71e526a7057166, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_shop_b/L3_dark
+    texture: {fileID: 2800000, guid: 36ad8643036776642b77c84e449f003c, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_shop_b/L3_light_sign_on
+    texture: {fileID: 2800000, guid: 42dbff3275706da4d8e8ca74fd42912f, type: 3}
     nl: 0
     nt: 0
     nr: 0
@@ -3361,6 +3733,102 @@ MonoBehaviour:
     fps: 0
     holds: 
     loop: 0
+  - key: rooms128/ot_storage_b/L1_shell
+    texture: {fileID: 2800000, guid: 15cb8193e9ddd2d438084258c5e0ec20, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_b/L2_props
+    texture: {fileID: 2800000, guid: 6398637e0fe586d43914ac8b24b22722, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_b/L3_dark
+    texture: {fileID: 2800000, guid: 76b47ff545ee59d45b1acc8be4f68d6f, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_b/L3_light_bulb_on
+    texture: {fileID: 2800000, guid: 87606cca7ee02c8448505b04be81d455, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_c/L1_shell
+    texture: {fileID: 2800000, guid: 6fa7cfbd9d63a4d4394b78c3887e4598, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_c/L2_props
+    texture: {fileID: 2800000, guid: 0c3c1835d5a492341b7d9598da24a5c2, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_c/L3_dark
+    texture: {fileID: 2800000, guid: c860902b99577d84289462a9bc3986ed, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_storage_c/L3_light_bulb_on
+    texture: {fileID: 2800000, guid: 11a60f8e61c19f741afe1db47f8839a4, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
   - key: rooms128/ot_vacant/L1_shell
     texture: {fileID: 2800000, guid: dada5a50b30a00e4a8400f27a65159c1, type: 3}
     nl: 0
@@ -3399,6 +3867,54 @@ MonoBehaviour:
     loop: 0
   - key: rooms128/ot_vacant/L3_light_tube_on
     texture: {fileID: 2800000, guid: 7a32d0cdb5cfbb2498b97db5fb032283, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_vacant_b/L1_shell
+    texture: {fileID: 2800000, guid: c99afb5044c4b684dacebb9a3d52e079, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_vacant_b/L2_props
+    texture: {fileID: 2800000, guid: d48fabfc8963a2b4c8a68fb9c21f5495, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_vacant_b/L3_dark
+    texture: {fileID: 2800000, guid: 240e6f785fbd8064b9f2816e7431fd1e, type: 3}
+    nl: 0
+    nt: 0
+    nr: 0
+    nb: 0
+    frameW: 0
+    frameH: 0
+    frames: 0
+    fps: 0
+    holds: 
+    loop: 0
+  - key: rooms128/ot_vacant_b/L3_light_tube_on
+    texture: {fileID: 2800000, guid: 4943a8ab465babe499a084a8c17750e6, type: 3}
     nl: 0
     nt: 0
     nr: 0

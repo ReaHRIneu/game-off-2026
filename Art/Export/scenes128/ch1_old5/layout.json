@@ -43,14 +43,14 @@
     ]
    ]
   },
-  "ot_rental": {
-   "L1": "rooms128/ot_rental/L1_shell",
-   "L2": "rooms128/ot_rental/L2_props",
+  "ot_rental_b": {
+   "L1": "rooms128/ot_rental_b/L1_shell",
+   "L2": "rooms128/ot_rental_b/L2_props",
    "L3": {
-    "bulb_on": "rooms128/ot_rental/L3_light_bulb_on",
-    "tv_on": "rooms128/ot_rental/L3_light_tv_on"
+    "bulb_on": "rooms128/ot_rental_b/L3_light_bulb_on",
+    "tv_on": "rooms128/ot_rental_b/L3_light_tv_on"
    },
-   "dark": "rooms128/ot_rental/L3_dark",
+   "dark": "rooms128/ot_rental_b/L3_dark",
    "windows": [
     [
      440,
@@ -79,18 +79,39 @@
    "dark": "rooms128/ot_corridor/L3_dark",
    "windows": []
   },
-  "ot_shop": {
-   "L1": "rooms128/ot_shop/L1_shell",
-   "L2": "rooms128/ot_shop/L2_props",
+  "ot_laundry": {
+   "L1": "rooms128/ot_laundry/L1_shell",
+   "L2": "rooms128/ot_laundry/L2_props",
    "L3": {
-    "sign_on": "rooms128/ot_shop/L3_light_sign_on"
+    "fluorescent_a_on": "rooms128/ot_laundry/L3_light_fluorescent_a_on",
+    "fluorescent_b_on": "rooms128/ot_laundry/L3_light_fluorescent_b_on"
    },
-   "dark": "rooms128/ot_shop/L3_dark",
+   "dark": "rooms128/ot_laundry/L3_dark",
+   "windows": []
+  },
+  "ot_storage_c": {
+   "L1": "rooms128/ot_storage_c/L1_shell",
+   "L2": "rooms128/ot_storage_c/L2_props",
+   "L3": {
+    "bulb_on": "rooms128/ot_storage_c/L3_light_bulb_on"
+   },
+   "dark": "rooms128/ot_storage_c/L3_dark",
+   "windows": []
+  },
+  "ot_lobby_b": {
+   "L1": "rooms128/ot_lobby_b/L1_shell",
+   "L2": "rooms128/ot_lobby_b/L2_props",
+   "L3": {
+    "ceiling_a_on": "rooms128/ot_lobby_b/L3_light_ceiling_a_on",
+    "ceiling_b_on": "rooms128/ot_lobby_b/L3_light_ceiling_b_on",
+    "desk_screen_on": "rooms128/ot_lobby_b/L3_light_desk_screen_on"
+   },
+   "dark": "rooms128/ot_lobby_b/L3_dark",
    "windows": [
     [
-     404,
-     100,
-     192,
+     45,
+     126,
+     119,
      226
     ]
    ]
@@ -103,24 +124,6 @@
    },
    "dark": "rooms128/ot_storage/L3_dark",
    "windows": []
-  },
-  "ot_lobby": {
-   "L1": "rooms128/ot_lobby/L1_shell",
-   "L2": "rooms128/ot_lobby/L2_props",
-   "L3": {
-    "ceiling_a_on": "rooms128/ot_lobby/L3_light_ceiling_a_on",
-    "ceiling_b_on": "rooms128/ot_lobby/L3_light_ceiling_b_on",
-    "desk_screen_on": "rooms128/ot_lobby/L3_light_desk_screen_on"
-   },
-   "dark": "rooms128/ot_lobby/L3_dark",
-   "windows": [
-    [
-     45,
-     126,
-     119,
-     226
-    ]
-   ]
   }
  },
  "sectors": [
@@ -135,7 +138,7 @@
   {
    "floor": 1,
    "col": 0,
-   "room": "ot_rental",
+   "room": "ot_rental_b",
    "lights": {
     "bulb_on": "on",
     "tv_on": "on"
@@ -169,15 +172,16 @@
   {
    "floor": 2,
    "col": 0,
-   "room": "ot_shop",
+   "room": "ot_laundry",
    "lights": {
-    "sign_on": "on"
+    "fluorescent_a_on": "on",
+    "fluorescent_b_on": "on"
    }
   },
   {
    "floor": 2,
    "col": 1,
-   "room": "ot_storage",
+   "room": "ot_storage_c",
    "lights": {
     "bulb_on": "on"
    }
@@ -185,7 +189,7 @@
   {
    "floor": 2,
    "col": 3,
-   "room": "ot_lobby",
+   "room": "ot_lobby_b",
    "lights": {
     "ceiling_a_on": "on",
     "ceiling_b_on": "on",

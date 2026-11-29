@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using GameOff.Audio;
 using GameOff.Data;
 using UnityEngine;
@@ -280,6 +280,16 @@ namespace GameOff.Game
         readonly List<bool> commandLogWarn = new List<bool>();   // D-149
         int seenObstruct, seenScanCancel, prevStartTick = 99;     // D-149
         int seenSpike;               // D-152: 이미 소리를 낸 한 번에 오른 추적도 사건 수
+        GameSim.ScanPhase prevScan;  // 2026-11-29: 탐색 소리(G09·G10)용 지난 프레임 단계
+        /// <summary>자동 확인용: 탐색 소리(G09·G10)를 낸 횟수.</summary>
+        public int ScanSounds { get; private set; }
+
+        /// <summary>대화 말풍선 소리 음높이(반음): 나(해커) +3, 시스템 +5, 그 밖(의뢰인·조력자) -2 [제안].</summary>
+        static float SpeakerPitch(DialogueLine l)
+        {
+            if (l.speaker == Speaker.Me) return 3f;
+            return l.speakerName == "SYSTEM" ? 5f : -2f;
+        }
         /// <summary>자동 확인용(D-152): 행동 비용 알림음(U09)을 낸 횟수.</summary>
         public int SpikeSounds { get; private set; }
         int seenUse;                 // 이미 기록에 남긴 장치 이용 사건 수(W-030 F3)
@@ -384,7 +394,7 @@ namespace GameOff.Game
             dialogueSerial++;
             lineIndex = 0;
             Shown.Add(lines[0]);
-            Sfx.Play("D01");   // 말풍선 등장
+            Sfx.Play("D01", SpeakerPitch(lines[0]));   // 말풍선 등장(2026-11-29: 화자별 음높이)
             CurrentTab = Tab.Log;
             CurrentPhase = p;
             Sim.ShiftHeld = false;
@@ -397,7 +407,7 @@ namespace GameOff.Game
             if (lineIndex < activeLines.Length)
             {
                 Shown.Add(activeLines[lineIndex]);
-                Sfx.Play("D01");   // 새 말풍선 등장
+                Sfx.Play("D01", SpeakerPitch(activeLines[lineIndex]));   // 새 말풍선 등장
                 return;
             }
             Sfx.Play("U01");   // D03: 마지막 대사를 넘겨 대화가 닫힘(U01 재사용)
@@ -944,7 +954,7 @@ namespace GameOff.Game
                 seenTrap = Sim.TrapSeq;
                 Log("TRAP! TRACE JUMPED", false, true);   // D-149: 빨간 줄
                 Glitch.Play(Glitch.Danger, CellRect(Sim.LastTrapCell));
-                PlayAlertSound();
+                Sfx.Play("A13");   // 2026-11-29: 함정 전용 경보(카메라 발각 A05와 구분)
             }
             if (Sim.DetectCount != seenDetect)
             {
@@ -977,14 +987,18 @@ namespace GameOff.Game
             if (Sim.TraceSpikeSeq != seenSpike)
             {
                 seenSpike = Sim.TraceSpikeSeq;
-                if (Sim.LastSpikeCause != GameSim.TraceCause.Trap && Sim.LastSpikeCause != GameSim.TraceCause.Spotted) { Sfx.Play("U09"); SpikeSounds++; }
+                if (Sim.LastSpikeCause != GameSim.TraceCause.Trap && Sim.LastSpikeCause != GameSim.TraceCause.Spotted) { Sfx.Play("T09"); SpikeSounds++; }   // 2026-11-29: 비용 전용 틱
             }
             // D-149: 탐색 취소(함정이 아닌 것)도 빨간 줄
             if (Sim.ScanCancelSeq != seenScanCancel)
             {
                 seenScanCancel = Sim.ScanCancelSeq;
-                if (!Sim.LastCancelTrap) Log("NO SIGNAL", false, true);
+                if (!Sim.LastCancelTrap) { Log("NO SIGNAL", false, true); Sfx.Play("G11"); }   // 2026-11-29: 신호 없음 소리
             }
+            // 2026-11-29: 탐색 시작(G09)·찾음(G10)
+            if (Sim.Scan == GameSim.ScanPhase.Scanning && prevScan != GameSim.ScanPhase.Scanning) { Sfx.Play("G09"); ScanSounds++; }
+            if (Sim.Scan == GameSim.ScanPhase.Found && prevScan == GameSim.ScanPhase.Scanning) { Sfx.Play("G10"); ScanSounds++; }
+            prevScan = Sim.Scan;
             // W-030 F3: 조력자가 현실과 다른 유효 상태의 장치를 지나가거나 이용한 순간 명령 기록에 한 줄(링은 GameRenderer가 같은 값을 읽어 그린다)
             while (seenUse < Sim.UseSeq)
             {
@@ -1194,6 +1208,7 @@ namespace GameOff.Game
             // 일시정지·결과·게임오버·대화 중에는 Shift 험(G04)을 멈춘다. 빗소리(E01)는 비 오는 의뢰의 진행·브리핑 중에만, 환경 효과 줄이기가 켜지면 멈춘다
             Sfx.SetLoop("G04", live && Sim.ShiftDraining);   // D-145: 탐색 중에도 험, 취소되면 멈춤
             Sfx.SetLoop("E01", Sim != null && Sim.Board.Weather == Weather.Rain && !Progress.EnvFxReduced && (live || CurrentPhase == Phase.Briefing));
+            Sfx.SetLoop("E02", Sim != null && (Sim.Board.Weather == Weather.Snow || Sim.Board.Weather == Weather.Fog) && !Progress.EnvFxReduced && (live || CurrentPhase == Phase.Briefing));   // 2026-11-29: 눈·안개 바람
             Sfx.Tick();
 
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);

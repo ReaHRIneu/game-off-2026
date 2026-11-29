@@ -73,7 +73,7 @@ namespace GameOff.EditorTools
             view.DebugStartLevel(LoadLevel("Ch1Old_1.asset"));
             yield return Frames(3);
             yield return AimTo(1, 0);
-            int snd0 = view.SpikeSounds, seq0 = Sim.TraceSpikeSeq;
+            int snd0 = view.SpikeSounds, seq0 = Sim.TraceSpikeSeq, scanSnd0 = view.ScanSounds;
             shift = true;
             yield return WaitUntil(() => Sim.Scan == GameSim.ScanPhase.Found, "D-152 scan finds the rail room", 2000);
             yield return Frames(2);
@@ -82,6 +82,7 @@ namespace GameOff.EditorTools
             Check("D-152 screen: operate start shows '+2 " + Loc.T("marker.trace") + "' over the room, flashes the new gauge part, plays the tick (text " + (text ?? "null") + ", gauge " + gauge + ", sounds +" + (view.SpikeSounds - snd0) + ")",
                 Sim.TraceSpikeSeq == seq0 + 1 && text == "+2 " + Loc.T("marker.trace") && gauge && view.SpikeSounds == snd0 + 1);
             CaptureW30("d152-01-spike");
+            Check("2026-11-29 sfx: scanning the rail room plays the scan start (G09) and found (G10) sounds (+" + (view.ScanSounds - scanSnd0) + "), the cost tick is T09", view.ScanSounds == scanSnd0 + 2);
             next.Right = true;
             yield return Frames(3);
             CaptureW30("d152-02-push");

@@ -290,7 +290,38 @@ MonoBehaviour:
     pitchRandomSemitones: 0
     loop: 1
   - id: E02
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 5b9c433e57d5b394fb4ac40d843fb58b, type: 3}
     gainDb: -3
+    pitchRandomSemitones: 0
+    loop: 1
+  - id: G09
+    clips:
+    - {fileID: 8300000, guid: 592414c4c132e57438a098f80b64def7, type: 3}
+    gainDb: 0
+    pitchRandomSemitones: 0
+    loop: 0
+  - id: G10
+    clips:
+    - {fileID: 8300000, guid: a48c73b4404842547855150c20da7af6, type: 3}
+    gainDb: 0
+    pitchRandomSemitones: 0
+    loop: 0
+  - id: G11
+    clips:
+    - {fileID: 8300000, guid: e8723baaec82a804d997a2a8b7f57826, type: 3}
+    gainDb: 0
+    pitchRandomSemitones: 0
+    loop: 0
+  - id: A13
+    clips:
+    - {fileID: 8300000, guid: 89d34750cf0be264a82ccb3ae4fe2b64, type: 3}
+    gainDb: 0
+    pitchRandomSemitones: 0
+    loop: 0
+  - id: T09
+    clips:
+    - {fileID: 8300000, guid: 64c2b45487d947943a2e98f51712d913, type: 3}
+    gainDb: 0
     pitchRandomSemitones: 0
     loop: 0

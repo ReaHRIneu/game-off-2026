@@ -26,15 +26,15 @@ namespace GameOff.Audio
     [CreateAssetMenu(fileName = "SfxSet", menuName = "GameOff/Sfx Set")]
     public sealed class SfxSet : ScriptableObject
     {
-        /// <summary>sfx-plan §2의 모든 ID(48개).</summary>
+        /// <summary>sfx-plan §2의 모든 ID(53개, 2026-11-29 G09~G11·A13·T09 추가).</summary>
         public static readonly string[] AllIds =
         {
             "U01", "U02", "U03", "U04", "U05", "U06", "U07", "U08", "U09",
             "D01", "D02", "D03",
-            "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08",
+            "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09", "G10", "G11",
             "O01", "O02", "O03", "O04", "O05", "O06",
-            "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12",
-            "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08",
+            "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13",
+            "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09",
             "E01", "E02",
         };
 
@@ -73,6 +73,6 @@ namespace GameOff.Audio
         public static float DefaultPitchSemitones(string id) => id == "U01" || id == "G01" || id == "A01" ? 1f : 0f;
 
         /// <summary>처음 반복 여부: G04·E01만 켠다.</summary>
-        public static bool DefaultLoop(string id) => id == "G04" || id == "E01";
+        public static bool DefaultLoop(string id) => id == "G04" || id == "E01" || id == "E02";
     }
 }

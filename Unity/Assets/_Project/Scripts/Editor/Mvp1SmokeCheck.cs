@@ -2737,11 +2737,11 @@ namespace GameOff.EditorTools
             var missing = new List<string>();
             foreach (string id in GameOff.Audio.SfxSet.AllIds) if (set == null || set.Find(id) == null) missing.Add(id);
             Check("W-020 SfxSet has every sfx-plan ID: " + (GameOff.Audio.SfxSet.AllIds.Length - missing.Count) + " / " + GameOff.Audio.SfxSet.AllIds.Length + (missing.Count > 0 ? " - missing: " + string.Join(",", missing) : ""),
-                set != null && missing.Count == 0 && GameOff.Audio.SfxSet.AllIds.Length == 48);
+                set != null && missing.Count == 0 && GameOff.Audio.SfxSet.AllIds.Length == 53);   // 2026-11-29: G09~G11·A13·T09 추가
             int loopEntries = 0;
             foreach (string id in GameOff.Audio.SfxSet.AllIds) if (set != null && set.Find(id) != null && set.Find(id).loop) loopEntries++;
-            Check("W-020 SfxSet first values: only G04 and E01 loop, U01 pitch +-1 semitone and -8 dB, G08 and A05 0 dB",
-                set != null && loopEntries == 2 && set.Find("G04").loop && set.Find("E01").loop && set.Find("U01").pitchRandomSemitones == 1f
+            Check("W-020 SfxSet first values: only G04, E01 and E02 loop, U01 pitch +-1 semitone and -8 dB, G08 and A05 0 dB",
+                set != null && loopEntries == 3 && set.Find("G04").loop && set.Find("E01").loop && set.Find("E02").loop && set.Find("U01").pitchRandomSemitones == 1f
                 && set.Find("U01").gainDb == -8f && set.Find("G08").gainDb == 0f && set.Find("A05").gainDb == 0f);
             var bgmSet = (GameOff.Audio.BgmSet)typeof(GameView).GetField("bgmSet", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
             int slotsFound = 0;

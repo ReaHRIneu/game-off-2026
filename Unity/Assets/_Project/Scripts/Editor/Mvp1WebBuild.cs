@@ -11,6 +11,10 @@ namespace GameOff.EditorTools
         [MenuItem("GameOff/Build Web")]
         public static void Build()
         {
+            // 2026-11-29: 전용 웹 페이지(어두운 바탕·16:9 틀·로딩 막대). 템플릿은 Assets/WebGLTemplates/ShiftRemote
+            PlayerSettings.WebGL.template = "PROJECT:ShiftRemote";
+            PlayerSettings.defaultWebScreenWidth = 960;
+            PlayerSettings.defaultWebScreenHeight = 540;
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Web"));
             var options = new BuildPlayerOptions
             {

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHIFT//REMOTE</title>
+    <style>
+      /* SHIFT//REMOTE web page: dark background, 16:9 frame that fits the window, crisp pixel scaling. */
+      :root { --bg: #0a0a18; --panel: #12142a; --line: #285fb0; --cyan: #8cd2ff; --red: #f04866; --dim: #444c62; }
+      html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); overflow: hidden; }
+      body { display: flex; align-items: center; justify-content: center; font-family: "Courier New", monospace; color: var(--cyan); }
+      #frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #000; }
+      #unity-canvas { display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg); }
+      #loading h1 { margin: 0; font-size: clamp(18px, 4vw, 40px); letter-spacing: 0.12em; color: var(--cyan); }
+      #bar { width: 46%; height: 14px; border: 2px solid var(--line); background: var(--panel); padding: 2px; box-sizing: content-box; }
+      #fill { height: 100%; width: 0%; background: repeating-linear-gradient(90deg, var(--red) 0 9px, transparent 9px 12px); }
+      #status { font-size: 13px; color: var(--dim); letter-spacing: 0.08em; }
+      #error { display: none; color: var(--red); font-size: 13px; max-width: 70%; text-align: center; }
+      #hint { font-size: 12px; color: var(--dim); }
+      #fs { position: absolute; right: 6px; bottom: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--cyan);
+            font: 12px "Courier New", monospace; padding: 3px 8px; cursor: pointer; opacity: 0.6; }
+      #fs:hover { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+      <div id="loading">
+        <h1>SHIFT//REMOTE</h1>
+        <div id="bar"><div id="fill"></div></div>
+        <div id="status">CONNECTING...</div>
+        <div id="error"></div>
+        <div id="hint">KEYBOARD ONLY &middot; CLICK THE GAME IF KEYS DO NOT RESPOND</div>
+      </div>
+      <button id="fs" title="Fullscreen">[ ]</button>
+    </div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#loading");
+      var fill = document.querySelector("#fill");
+      var status = document.querySelector("#status");
+      // Keyboard-only game: keep focus on the game so arrow keys and Shift reach it (and do not scroll the page).
+      function focusGame() { canvas.focus(); }
+      document.addEventListener("pointerdown", focusGame);
+      window.addEventListener("keydown", function (e) {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
+      }, { passive: false });
+
+      createUnityInstance(canvas, {
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      }, function (progress) {
+        fill.style.width = Math.round(progress * 100) + "%";
+        status.textContent = "CONNECTING... " + Math.round(progress * 100) + "%";
+      }).then(function (unityInstance) {
+        loading.style.display = "none";
+        focusGame();
+        document.querySelector("#fs").onclick = function () { unityInstance.SetFullscreen(1); };
+      }).catch(function (message) {
+        status.textContent = "CONNECTION FAILED";
+        var err = document.querySelector("#error");
+        err.style.display = "block";
+        err.textContent = String(message);
+      });
+    </script>
+  </body>
+</html>

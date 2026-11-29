@@ -905,25 +905,38 @@ namespace GameOff.Game
 
         // ---------- 크레딧 ----------
 
+        /// <summary>자동 확인용: 크레딧 화면에 그린 줄(순서대로).</summary>
+        public readonly List<string> CreditLines = new List<string>();
+
         public void DrawCredits()
         {
             cv.Blit("scenes/desktop_wallpaper", 0, 0);
-            cv.Nine("ui/window_frame", 60, 60, 520, 200);
-            cv.Text(68, 67, Loc.T("credits.title"), Wh);
-            string[] lines =
+            cv.Nine("ui/window_frame", 40, 28, 560, 300);
+            cv.Text(48, 35, Loc.T("credits.title"), Wh);
+            // 2026-11-29 크레딧 정리: 소제목(청록) + 내용(흰색). 키를 Loc.T 호출 안에 글자 그대로 적는다(W-034 미사용 문구 검사)
+            // 제작자 이름(ReaHRineu, D-136)은 대소문자를 살려 Galmuri로 그린다. 5x7 글꼴은 대문자만 있다
+            int y = 62;
+            void Line(string s, Color32 c, int dy = 14, bool exact = false)
             {
-                Loc.T("credits.l1"),
-                Loc.T("credits.l2"),
-                Loc.T("credits.l3"),
-                Loc.T("credits.l4"),
-                Loc.T("credits.l5"),
-            };
-            // 마지막 줄(제작자 이름 ReaHRineu, D-136)은 대소문자를 살려 Galmuri로 그린다. 5x7 글꼴은 대문자만 있다
-            for (int i = 0; i < lines.Length; i++)
-            {
-                if (i == lines.Length - 1) cv.TextExact(76, 100 + i * 16, lines[i], Wh);
-                else cv.Text(76, 100 + i * 16, lines[i], Wh);
+                if (exact) cv.TextExact(64, y, s, c); else cv.Text(64, y, s, c);
+                CreditLines.Add(s);
+                y += dy;
             }
+            CreditLines.Clear();
+            Line(Loc.T("credits.game"), Gn, 22);
+            Line(Loc.T("credits.h_made"), Cy);
+            Line(Loc.T("credits.name"), Wh, 20, true);
+            Line(Loc.T("credits.h_engine"), Cy);
+            Line(Loc.T("credits.engine"), Wh);
+            Line(Loc.T("credits.font"), Wh, 20);
+            Line(Loc.T("credits.h_sound"), Cy);
+            Line(Loc.T("credits.music"), Wh);
+            Line(Loc.T("credits.sfx1"), Wh);
+            Line(Loc.T("credits.sfx2"), Wh, 20);
+            Line(Loc.T("credits.h_ai"), Cy);
+            Line(Loc.T("credits.ai1"), Wh);
+            Line(Loc.T("credits.ai2"), Wh);
+            Line(Loc.T("credits.ai3"), Wh);
             cv.Fill(0, 340, PixelCanvas.W, 20, Pa);
             Hint(12, 344, "ESC", Loc.T("hint.back"));
         }

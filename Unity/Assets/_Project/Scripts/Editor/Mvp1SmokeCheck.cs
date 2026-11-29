@@ -5117,7 +5117,7 @@ namespace GameOff.EditorTools
             foreach (string id in new[] { "controls.aim", "controls.look", "controls.hold", "controls.push", "controls.tab", "controls.pause", "controls.ok" }) Fit(id, Loc.T(id), 160);
             Fit("desk.normal_mode", Loc.T("desk.normal_mode"), 70); Fit("desk.locked(icon)", Loc.T("desk.locked"), 70);
             Fit("desk.connecting_cam", Loc.T("desk.connecting_cam"), 250); Fit("desk.connecting", Loc.T("desk.connecting"), 260);
-            foreach (string id in new[] { "credits.l1", "credits.l2", "credits.l3", "credits.l4", "credits.l5" }) Fit(id, Loc.T(id), 495);
+            foreach (string id in new[] { "credits.game", "credits.h_made", "credits.name", "credits.h_engine", "credits.engine", "credits.font", "credits.h_sound", "credits.music", "credits.sfx1", "credits.sfx2", "credits.h_ai", "credits.ai1", "credits.ai2", "credits.ai3" }) Fit(id, Loc.T(id), 530);   // 2026-11-29 크레딧 정리(창 560, 글 시작 x64)
             Fit("game.header", Loc.T("game.header", "1-4"), 560); Fit("game.floor_view", Loc.T("game.floor_view", Loc.Tr("OLD TOWN A/B")), 390);
             Fit("game.tab_mission", Loc.T("game.tab_mission"), 54); Fit("game.tab_log", Loc.T("game.tab_log"), 30); Fit("game.rating", Loc.T("game.rating"), 42);
             Fit("game.trace", Loc.T("game.trace"), 42); Fit("game.hacker", Loc.T("game.hacker"), 100); Fit("dlg.next", Loc.T("dlg.next"), 30);
@@ -6830,10 +6830,10 @@ namespace GameOff.EditorTools
 
             // ----- 제작자 표기·조작법 -----
             Loc.Current = Language.Korean;
-            string koCredit = Loc.T("credits.l5"), koSkip = Loc.T("controls.skip"), koHold = Loc.T("controls.hold"), koG = Loc.T("d.title.old-1-g"), koU = Loc.T("d.title.old-1-2");
+            string koCredit = Loc.T("credits.name"), koSkip = Loc.T("controls.skip"), koHold = Loc.T("controls.hold"), koG = Loc.T("d.title.old-1-g"), koU = Loc.T("d.title.old-1-2");
             Loc.Current = Language.English;
-            Check("W-049 credits.l5 is just the name (ReaHRineu, same case) in both languages",
-                Loc.T("credits.l5") == "ReaHRineu" && koCredit == "ReaHRineu");
+            Check("W-049 credits.name is just the name (ReaHRineu, same case) in both languages",
+                Loc.T("credits.name") == "ReaHRineu" && koCredit == "ReaHRineu");
             Check("W-049 controls: SKIP BEATS row exists; Korean controls.hold / titles updated (" + koHold + " / " + koU + " / " + koG + ")",
                 Loc.T("controls.skip") == "SKIP BEATS" && koSkip == "박자 앞당기기" && koHold == "누르는 동안 설계도로 전환" && koU == "위로 넘어가기" && koG == "카메라 치우기");
             Loc.Current = Language.Korean;

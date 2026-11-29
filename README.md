@@ -55,7 +55,6 @@ _(Filled in after the final QA pass.)_
 **AI use**
 
 - Character sprites, dialogue portraits and the main menu scene were generated with [PixelLab](https://pixellab.ai) (AI pixel-art generation) and then edited by recipes (cropping, mirroring, pixel edits for expressions). Source images: `Art/Source/pixellab/`.
-- Concept sketches of the two characters were made with Google Gemini (image generation) and used only as reference; they are not in the game.
 - Most of the code, the art recipes, the sound selection and processing, the automated tests and the draft dialogue were produced with an AI coding agent (Claude Code, Anthropic) under the author's direction. Game design decisions, dialogue review, final art and sound choices and playtesting were done by the author.
 
 ## Building from source

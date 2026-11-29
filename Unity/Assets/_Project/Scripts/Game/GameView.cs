@@ -1024,7 +1024,13 @@ namespace GameOff.Game
                 {
                     string reqId = Desk.Entry(ActiveIndex).id;
                     Progress.SetCleared(reqId);                                  // W-008: 별이 없는 튜토리얼 의뢰도 클리어 여부를 기록
-                    if (!Sim.Board.Tutorial) Progress.SetBest(reqId, Sim.Stars);
+                    if (!Sim.Board.Tutorial)
+                    {
+                        Progress.SetBest(reqId, Sim.Stars);
+                        int mask = 0;   // D-154: 미션별 달성 기록(스테이지 선택 상세에 미션마다 별)
+                        for (int m = 0; m < Sim.MissionCount; m++) if (Sim.MissionDone(m)) mask |= 1 << m;
+                        Progress.AddMissions(reqId, mask);
+                    }
                     DialogueData d = Desk.Entry(ActiveIndex).dialogue;
                     if (d != null && d.ending != null && d.ending.Length > 0) BeginDialogue(Phase.Ending, d.ending);
                     else { EnterEnded(); Glitch.PlayFull(Glitch.Transition); Sfx.Play("T08"); }   // 결과 화면 전환

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -47,6 +47,31 @@ namespace GameOff.Game
             if (stars <= GetBest(id)) return;
             cache[id] = stars;
             try { PlayerPrefs.SetInt(K(Prefix + id), stars); PlayerPrefs.Save(); }
+            catch (Exception e) { Debug.LogWarning("[Progress] 저장 실패, 이 세션만 유지: " + e.Message); }
+        }
+
+        // ---------- D-154 미션별 달성 기록 ----------
+        const string MissionPrefix = "gameoff.missions.";
+
+        /// <summary>그 의뢰에서 한 번이라도 달성한 미션(성공으로 끝난 시도 기준) 비트 묶음. 0번 비트 = 최종 미션.</summary>
+        public int GetMissions(string id)
+        {
+            string key = "m:" + id;
+            if (cache.TryGetValue(key, out int v)) return v;
+            v = 0;
+            try { v = PlayerPrefs.GetInt(K(MissionPrefix + id), 0); }
+            catch (Exception e) { Debug.LogWarning("[Progress] 읽기 실패, 0으로 진행: " + e.Message); }
+            cache[key] = v;
+            return v;
+        }
+
+        /// <summary>이번에 달성한 미션을 더한다(이미 달성한 것은 그대로, 지워지지 않음).</summary>
+        public void AddMissions(string id, int mask)
+        {
+            int old = GetMissions(id), now = old | mask;
+            if (now == old) return;
+            cache["m:" + id] = now;
+            try { PlayerPrefs.SetInt(K(MissionPrefix + id), now); PlayerPrefs.Save(); }
             catch (Exception e) { Debug.LogWarning("[Progress] 저장 실패, 이 세션만 유지: " + e.Message); }
         }
 
@@ -199,8 +224,9 @@ namespace GameOff.Game
             foreach (string id in ids)
             {
                 cache.Remove(id);
+                cache.Remove("m:" + id);
                 clearedCache.Remove(id);
-                try { PlayerPrefs.DeleteKey(K(Prefix + id)); PlayerPrefs.DeleteKey(K(ClearPrefix + id)); } catch (Exception) { }
+                try { PlayerPrefs.DeleteKey(K(Prefix + id)); PlayerPrefs.DeleteKey(K(ClearPrefix + id)); PlayerPrefs.DeleteKey(K(MissionPrefix + id)); } catch (Exception) { }
             }
             try { PlayerPrefs.Save(); } catch (Exception) { }
         }

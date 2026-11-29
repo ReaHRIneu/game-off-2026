@@ -779,7 +779,10 @@ namespace GameOff.Game
             cv.ClearClip();
         }
 
-        /// <summary>상세 열: 건물 이름, 의뢰 제목, 미션, 최고 별. 잠긴 스테이지는 LOCKED만.</summary>
+        /// <summary>자동 확인용(D-154): 상세 열에서 켠 미션 별 수.</summary>
+        public int DetailStarsLit { get; private set; }
+
+        /// <summary>상세 열: 건물 이름, 의뢰 제목, 미션(D-154: 미션마다 달성 별). 잠긴 스테이지는 LOCKED만.</summary>
         void DrawDetail(int x, int y, int sel)
         {
             if (board.State(sel) == RequestState.Locked)
@@ -793,17 +796,20 @@ namespace GameOff.Game
             cv.Text(x + 4, y + 14, Loc.Tr(e.title), Wh);
             cv.Fill(x + 4, y + 26, PopupDetailW - 12, 1, Bb);
             cv.Text(x + 4, y + 32, Loc.T("desk.missions"), Cy);
-            for (int i = 0; i < e.missionNames.Length; i++) cv.Text(x + 8, y + 44 + i * 12, "- " + Loc.Tr(e.missionNames[i]), B3);
+            bool tut = board.IsTutorial(sel);
+            DetailStarsLit = 0;
+            for (int i = 0; i < e.missionNames.Length; i++)
+            {
+                int ly = y + 44 + i * 12;
+                if (tut) { cv.Text(x + 8, ly, "- " + Loc.Tr(e.missionNames[i]), B3); continue; }
+                // D-154: BEST 줄 대신 미션마다 별 하나 — 한 번이라도 달성한 미션은 켜진 별·밝은 글자
+                bool got = board.MissionAchieved(sel, i);
+                if (got) DetailStarsLit++;
+                cv.Blit(got ? "ui/star_full" : "ui/star_empty", x + 6, ly - 1);
+                cv.Text(x + 19, ly, Loc.Tr(e.missionNames[i]), got ? Wh : B3);
+            }
             int by = y + 44 + e.missionNames.Length * 12 + 6;
-            if (board.IsTutorial(sel))
-            {
-                if (board.State(sel) == RequestState.Clear) cv.Text(x + 4, by, Loc.T("desk.clear"), Gn);   // W-008: 튜토리얼 의뢰는 별 없음
-            }
-            else
-            {
-                cv.Text(x + 4, by, Loc.T("desk.best"), Cy);
-                Stars(x + 36, by - 1, board.Best(sel));
-            }
+            if (tut && board.State(sel) == RequestState.Clear) cv.Text(x + 4, by, Loc.T("desk.clear"), Gn);   // W-008: 튜토리얼 의뢰는 별 없음
         }
 
         void DrawConnect(float ratio)

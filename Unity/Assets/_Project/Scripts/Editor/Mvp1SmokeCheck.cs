@@ -2073,6 +2073,10 @@ namespace GameOff.EditorTools
             Check("W-014 1-1 result window (after the W-028 ending dialogue); 3 stars saved, cleared flag set", view.Desk.Best(2) == 3 && view.Desk.IsCleared(2));
             yield return Press("Enter");
             Check("W-014 result Enter -> CH1 request list (REQ_1-1 selected); REQ_1-2 now unlocked", view.CurrentPhase == GameView.Phase.Desktop && view.InFolder && view.FolderIndex == 1 && view.DeskIndex == 2 && view.Desk.State(3) == RequestState.New);
+            Check("D-154 1-1 cleared with 3 stars: all 3 missions recorded as achieved, 1-2 (not played) none", view.Desk.MissionAchieved(2, 0) && view.Desk.MissionAchieved(2, 1) && view.Desk.MissionAchieved(2, 2) && !view.Desk.MissionAchieved(3, 0));
+            yield return Frames(3);
+            Check("D-154 stage select detail: no BEST line, a lit star beside each achieved mission (lit " + view.Menus.DetailStarsLit + ")", view.Menus.DetailStarsLit == 3);
+            CaptureW30("d154-stage-detail");
 
             // ===== 의뢰 1-2 =====
             yield return Press("Down");

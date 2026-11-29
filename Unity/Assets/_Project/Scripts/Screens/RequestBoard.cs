@@ -49,6 +49,22 @@ namespace GameOff.Game
         public RequestEntry Entry(int i) => list.entries[i];
         public int Best(int i) => progress.GetBest(list.entries[i].id);
 
+        /// <summary>
+        /// D-154: 그 의뢰의 m번 미션을 한 번이라도 달성했는가(스테이지 선택 상세의 미션별 별).
+        /// 미션 기록이 없는 이전 저장은 최고 별로 짐작한다: ★3이면 모두, ★1 이상이면 최종 미션만.
+        /// </summary>
+        public bool MissionAchieved(int i, int m)
+        {
+            int mask = progress.GetMissions(list.entries[i].id);
+            if (mask == 0)
+            {
+                int best = Best(i);
+                if (best >= 3) return true;
+                return best >= 1 && m == 0;
+            }
+            return (mask & (1 << m)) != 0;
+        }
+
         /// <summary>튜토리얼 의뢰(별 없음, D-074).</summary>
         public bool IsTutorial(int i) => list.entries[i].level != null && list.entries[i].level.tutorial;
 

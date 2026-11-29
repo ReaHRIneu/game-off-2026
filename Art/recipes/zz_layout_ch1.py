@@ -1,6 +1,6 @@
 """챕터 1 의뢰 1-1~1-4의 구시가지 방 배치(layout.json) — W-015, 03-01 §2-1·§2-2 맵 표(D-091).
 
-방 키는 rooms128/ot_*. 형식은 zz_layout_ch0·zz_layout_ch1_tmp 출력과 같다(rooms, sectors, tiles 공용).
+방 키는 rooms128/ot_*. 형식은 zz_layout_ch0 출력과 같다(rooms, sectors, tiles 공용).
 빈 칸은 섹터 목록에서 뺀다(엔진이 어두운 바깥 배경 단색으로 그린다).
 rooms128/ 그림이 먼저 만들어져 있어야 한다(room128_ch1rooms·room128_ch1recolor 먼저).
 """

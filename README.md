@@ -47,21 +47,21 @@ _(Filled in after the final QA pass.)_
 **Third-party assets**
 
 - **Font:** [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo — SIL Open Font License 1.1 (`Art/Export/font/LICENSE-Galmuri-OFL.txt`).
-- **Sound effects:** cut and processed from Unity Asset Store packages under the Standard Unity Asset Store EULA — *UI Sfx 8-Bit Pack* (Tremowaves), *True 8-bit Sound Effect Collection - Lite* (AudioJackGames), *8 Bits Elements* (Game Sound Solutions), *Fast UI Sounds* (AD Sounds), *SoundBits Free Sound FX Collection* (SoundBits). The EULA does not allow redistributing the source audio, so these files are **not in this repository** (`Unity/Assets/_Project/Audio/ThirdParty/` is ignored). A clone of this repository plays without those effects.
+- **Sound effects:** cut and processed from Unity Asset Store packages, used under their Asset Store licences — *UI Sfx 8-Bit Pack* (Tremowaves), *True 8-bit Sound Effect Collection - Lite* (AudioJackGames), *8 Bits Elements* (Game Sound Solutions), *Fast UI Sounds* (AD Sounds), *SoundBits Free Sound FX Collection* (SoundBits). These licences do not allow redistributing the source audio, so these files are **not in this repository** (`Unity/Assets/_Project/Audio/ThirdParty/` is ignored). A clone of this repository plays without those effects.
 - **Code:** `tools/art/vendor/pixelstudio/pixelstudio.py` from [Gamezxz/pixel-art-studio](https://github.com/Gamezxz/pixel-art-studio) (MIT, commit `f8c2466`), copied unmodified; license in the same folder.
 
-**Made for this game:** the music and the remaining sound effects are synthesized in code (`tools/audio/`). Rooms, devices, UI and effects are drawn by Python recipes (`Art/recipes/`, `tools/art/`).
+**Made for this game (with AI):** the music was composed in code with Claude Code and is synthesized by the project's own scripts (`tools/audio/`) — no recorded music samples and no audio-generation AI. Rooms, devices, UI and effects are drawn by Python recipes (`Art/recipes/`, `tools/art/`), also written with Claude Code.
 
 **AI use**
 
 - Character sprites, dialogue portraits and the main menu scene were generated with [PixelLab](https://pixellab.ai) (AI pixel-art generation) and then edited by recipes (cropping, mirroring, pixel edits for expressions). Source images: `Art/Source/pixellab/`.
-- Most of the code, the art recipes, the sound selection and processing, the automated tests and the draft dialogue were produced with an AI coding agent (Claude Code, Anthropic) under the author's direction. Game design decisions, dialogue review, final art and sound choices and playtesting were done by the author.
+- Most of the code, the music (composed as code), the art recipes, the sound selection and processing, the automated tests and the draft dialogue were produced with an AI coding agent (Claude Code, Anthropic) under the author's direction. Game design decisions, dialogue review, final art and sound choices and playtesting were done by the author.
 
 ## Building from source
 
 1. Open the `Unity/` folder with Unity **6000.6.0f1**.
 2. Run **GameOff → Setup MVP-1** to regenerate the level data and the scene (`Assets/_Project/Scenes/Main.unity`).
-3. **GameOff → Build Web** writes the WebGL build to `Builds/Web/`. It is Brotli-compressed, so serve it with `Content-Encoding: br` (itch.io does this).
+3. **GameOff → Build Web** writes the WebGL build to `Builds/Web/`. It is Brotli-compressed, so serve it with `Content-Encoding: br` (or enable Decompression Fallback in the Web player settings for hosts that do not).
 
 Third-party sound effects are not included (see Credits).
 

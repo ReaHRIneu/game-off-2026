@@ -345,9 +345,16 @@ namespace GameOff.EditorTools
         {
             yield return Press("Enter");   // CONNECT
             yield return WaitUntil(() => view.CurrentPhase == GameView.Phase.Briefing, "connect -> Briefing");
+            if (!d153BriefingChecked)
+            {
+                d153BriefingChecked = true;
+                yield return Frames(3);
+                Check("D-153 the start countdown is not drawn during the briefing dialogue (start wait " + view.Sim.StartWaitLeft.ToString("0.0") + " s left)", !view.Renderer.StartCountDrawn && view.Sim.StartWaitLeft > 0f);
+            }
             for (int i = 0; i < 4 && view.CurrentPhase == GameView.Phase.Briefing; i++) yield return Press("Enter");
             yield return WaitUntil(() => view.CurrentPhase == GameView.Phase.Playing, "briefing -> Playing");
         }
+        static bool d153BriefingChecked;
 
         /// <summary>종료 대화가 있으면 Enter로 모두 넘겨 결과 창(Ended)까지 간다.</summary>
         static IEnumerator ToEnded()
@@ -1512,9 +1519,9 @@ namespace GameOff.EditorTools
             r.Release();
         }
 
-        static Rig Old1Run(bool closeStairs, bool light, out bool ok)
+        static Rig Old1Run(bool closeStairs, bool light, out bool ok, GameSim existing = null)
         {
-            var r = new Rig(Old1LevelPath);
+            var r = existing != null ? new Rig(existing) : new Rig(Old1LevelPath);   // D-153: 화면의 Sim을 그대로 몰아 결과 창까지 보기 위함
             GameSim s = r.S;
             float lead = Lead(light);
             ok = true;

@@ -844,7 +844,8 @@ namespace GameOff.Game
             }
             DrawScan(sim, b, cx, cy, cux, cuy);   // D-145: 탐색 중 훑는 선·진행 막대, 탐색한 방 표시
             if (sim.ShiftHeld && sim.Outcome == Outcome.Running && b.HasClocks && b.HasClock(aim.y, aim.x) && !sim.Pushed) DrawPhasePreview(sim, ax - cx + VX, ay - cy + VY, b);   // W-035: 설계도 미리보기 +1·+2·+3박
-            DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!(D-150: 표지보다 먼저 그려 표지를 가리지 않음)
+            if (!v.InDialogue) DrawStartCount(sim);   // D-149: 출발 카운트 3·2·1 -> 출발!(D-150: 표지보다 먼저 그려 표지를 가리지 않음). D-153: 대화가 끝난 뒤에만 보임
+            else StartCountDrawn = GoDrawn = false;
             DrawFeedback(sim, b, cx, cy, cux, cuy, cv.WidthOf("objects/sector_cursor"));   // W-030: 상태 표지·효과 없음·작동 링(설계도 겹침·조준틀 위)
             DrawTraceSpikes(sim, b, cx, cy);     // D-152: 한 번에 오른 추적도 「+N」(원인 칸 위, 설계도·표지보다 위)
             DrawChecks(sim, b, cx, cy, tx, ty);
@@ -1774,6 +1775,11 @@ namespace GameOff.Game
             else DrawLog(v);
         }
 
+        /// <summary>자동 확인용(D-153): 미션 패널에 켠 별 수.</summary>
+        public int PanelStars { get; private set; } = -1;
+        /// <summary>자동 확인용(D-153): 결과 창에 그린 미션 줄 수.</summary>
+        public int ResultMissionRows { get; private set; }
+
         void DrawMission(GameView v)
         {
             GameSim sim = v.Sim;
@@ -1792,8 +1798,9 @@ namespace GameOff.Game
             }
             if (sim.Board.Tutorial) return;   // W-008: 튜토리얼 의뢰는 별(RATING)이 없다
             cv.Text(PX + 8, PY + 82, Loc.T("game.rating"), Cy);
-            // 게임오버면 예상 별 대신 빈 별(실패한 의뢰에 별이 보이지 않게)
-            int stars = sim.Outcome == Outcome.GameOver ? 0 : sim.ProjectedStars;
+            // D-153: 들어올 때는 모두 빈 별, 목표를 달성할 때마다 켜진다(예상 별을 미리 켜 두지 않음). 게임오버면 빈 별
+            int stars = sim.EarnedStars;
+            PanelStars = stars;
             for (int i = 0; i < 3; i++)
                 cv.Blit(i < stars ? "ui/star_full" : "ui/star_empty", PX + 52 + i * 12, PY + 81);
         }
@@ -2297,6 +2304,15 @@ namespace GameOff.Game
             cv.Text(x + pad, y + pad, text, Gn, sc);
         }
 
+        /// <summary>결과 창 미션 줄 글: 미션 이름, 추적도 미션은 뒤에 「최고/기준」.</summary>
+        static string ResultMissionText(GameSim sim, RequestEntry e, int i)
+        {
+            string name = Loc.Tr(e.missionNames[i]);
+            if (sim.Missions[i].kind == MissionKind.TraceLimit)
+                name += "  " + Mathf.CeilToInt(sim.PeakTracking - 0.001f) + "/" + Mathf.RoundToInt(sim.Missions[i].limit);
+            return name;
+        }
+
         void DrawResult(GameView v)
         {
             GameSim sim = v.Sim;
@@ -2307,7 +2323,12 @@ namespace GameOff.Game
             ResultOffsetY = off;
             string hint = v.ResultHint;   // 튜토리얼 의뢰를 ★★로 끝냈을 때만 한 줄 덧붙임(글자 폭 때문에 창을 넓힘)
             int w = hint != null ? 272 : 200;
-            const int h = 112;
+            // D-153: 성공 결과 창에 미션별 판정(✓/✗, 추적도 미션은 최고/기준)을 줄마다 보여 준다
+            RequestEntry re = v.Desk.Entry(v.ActiveIndex);
+            int rows = sim.Outcome == Outcome.Complete && !sim.Board.Tutorial && re != null ? Mathf.Min(sim.MissionCount, re.missionNames.Length) : 0;
+            for (int i = 0; i < rows; i++) w = Mathf.Max(w, PixelCanvas.TextWidth(ResultMissionText(sim, re, i)) + 40);
+            int h = 112 + rows * 12;
+            ResultMissionRows = rows;
             int x = 222 - w / 2, y = 171 - h / 2 + off;
             bool clear = sim.Outcome == Outcome.Complete;
             cv.Nine("ui/window_frame", x, y, w, h);
@@ -2328,8 +2349,16 @@ namespace GameOff.Game
                         cv.BlitScaled(i < stars ? "ui/star_full" : "ui/star_empty", sx + i * 22, y + 32, 2);
                     string s = Loc.T("result.stars", sim.Stars);
                     cv.Text(x + (w - PixelCanvas.TextWidth(s)) / 2, y + 58, s, Wh);
+                    for (int i = 0; i < rows; i++)
+                    {
+                        int ry = y + 72 + i * 12;
+                        bool done = sim.MissionDone(i);
+                        cv.Blit(done ? "ui/checkbox_done" : "ui/checkbox_empty", x + 14, ry);
+                        if (!done) DrawRedX(x + 14, ry);
+                        cv.Text(x + 28, ry + 1, ResultMissionText(sim, re, i), done ? Wh : B4);
+                    }
                 }
-                if (hint != null) { hint = Loc.Tr(hint); cv.Text(x + (w - PixelCanvas.TextWidth(hint)) / 2, y + 70, hint, Cy); }
+                if (hint != null) { hint = Loc.Tr(hint); cv.Text(x + (w - PixelCanvas.TextWidth(hint)) / 2, y + 70 + rows * 12, hint, Cy); }
             }
             else
             {

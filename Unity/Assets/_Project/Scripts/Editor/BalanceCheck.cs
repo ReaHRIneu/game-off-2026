@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using GameOff.Game;
@@ -89,6 +89,25 @@ namespace GameOff.EditorTools
             Check("D-152 screen: the '+N' text is gone after 0.9 s", rd.SpikeText == null);
             shift = false;
             yield return Frames(3);
+
+            // ===== D-153 의뢰 안 별·결과 창 미션 판정 =====
+            SetActiveRequest(2);
+            view.DebugStartLevel(LoadLevel("Ch1Old_1.asset"));
+            yield return Frames(3);
+            Check("D-153 entering 1-1: all rating stars are off (panel stars " + rd.PanelStars + ", earned " + Sim.EarnedStars + ")", rd.PanelStars == 0 && Sim.EarnedStars == 0);
+            GameSim.DebugInstantScan = true;   // 경로 스크립트는 숙련자 미리 탐색 모델(밸런스 점검과 같음)
+            Rig rr = Old1Run(true, false, out bool okRoute, Sim);   // 화면의 Sim을 ★3 경로로 끝까지(단말 + 추적도 35 이하)
+            GameSim.DebugInstantScan = false;
+            Check("D-153 1-1 star-3 route on the view's sim: complete, terminal and TRACE mission done (peak " + Sim.PeakTracking.ToString("0.0") + " <= 35), earned stars 3",
+                okRoute && Sim.Outcome == Outcome.Complete && Sim.MissionDone(1) && Sim.MissionDone(2) && Sim.EarnedStars == 3);
+            for (int i = 0; i < 12 && view.CurrentPhase != GameView.Phase.Ended; i++)
+            {
+                yield return Frames(20);
+                if (view.CurrentPhase == GameView.Phase.Ending) yield return Press("Enter");
+            }
+            double tr = Now; while (Now - tr < 1.5) yield return null;
+            Check("D-153 result window lists each mission with its judgment (rows " + rd.ResultMissionRows + ")", view.CurrentPhase == GameView.Phase.Ended && rd.ResultMissionRows == 3);
+            CaptureW30("d153-01-result");
             GameSim.DebugLegacyRules = legacy0;
         }
 

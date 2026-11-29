@@ -561,6 +561,22 @@ namespace GameOff.Game
 
         public int Stars => MissionFinal ? ProjectedStars : 0;
 
+        /// <summary>
+        /// 의뢰 안 별 표시(D-153): 들어올 때는 모두 꺼져 있고, 실제로 달성한 목표 수만큼 켜진다(최대 3).
+        /// 솜씨 미션(추적도 제한·들키지 않기·층 금지)은 끝까지 지켜야 하므로 의뢰를 끝낼 때 판정된다. 끝나면 결과 별(Stars)과 같다.
+        /// </summary>
+        public int EarnedStars
+        {
+            get
+            {
+                if (Outcome == Outcome.GameOver) return 0;
+                if (Outcome == Outcome.Complete) return Stars;
+                int n = 0;
+                for (int i = 0; i < missionDone.Length; i++) if (missionDone[i]) n++;
+                return Mathf.Min(3, n);
+            }
+        }
+
         public float TrackingMax => s.trackingMax;
 
         // ---------- 유효 상태(02-02 §0-2: Shift 중 조준한 섹터만 설계도 상태) ----------
